@@ -5,7 +5,15 @@
 //output=something 
 int main()
 {
-	Slop* SlopBuilder = new Slop();
+	Slop* SlopBuilder;
+	if (std::filesystem::exists("build.txt"))
+	{
+		SlopBuilder = new Slop("build.txt");
+	}
+	else
+	{
+		SlopBuilder = new Slop();
+	}
 	if (SlopBuilder->Build() == 0)
 	{
 		std::cout << "\nbuild finished successfully!\n";
