@@ -5,13 +5,15 @@
 //output=something 
 int main()
 {
-	Slop* SlopBuilder = new Slop("build.txt");
+	Slop* SlopBuilder = new Slop();
 	if (SlopBuilder->Build() == 0)
 	{
 		std::cout << "\nbuild finished successfully!\n";
+		delete SlopBuilder;
 		return 0;
 	}
 	std::cout << "\nbuild failed!\n";
+	delete SlopBuilder;
 	return -1;
 }
 
