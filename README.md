@@ -9,6 +9,7 @@ Instead of recompiling an entire project every time, Slop:
 * Recompiles only the affected source files.
 * Relinks the executable only when necessary.
 * Automatically discovers all `.cpp` files when no `build.txt` is present.
+* Searches subdirectories recursively in automatic mode.
 
 No Makefiles or CMake are required.
 
@@ -27,7 +28,7 @@ No Makefiles or CMake are required.
 Compile Slop:
 
 ```sh
-clang++ mains.cpp -o Slop
+clang++ mains.cpp Slop.cpp -o Slop
 ```
 
 (Optional) Install it system-wide:
@@ -43,14 +44,14 @@ You can now run Slop from any directory simply by typing:
 slop
 ```
 
-If you prefer, you may also install it using its original name:
+If you prefer the original name:
 
 ```sh
 cp Slop /usr/local/bin/Slop
 chmod +x /usr/local/bin/Slop
 ```
 
-Then run:
+Run it using:
 
 ```sh
 Slop
@@ -60,51 +61,63 @@ Slop
 
 # Getting Started
 
-Slop supports **two modes**:
+Slop supports **two build modes**.
 
-## 1. Automatic Mode (No build.txt)
+---
 
-If no `build.txt` is present, Slop automatically:
+## Automatic Mode (No build.txt)
 
-* Finds every `.cpp` file in the current directory.
-* Compiles each source file.
-* Links them together.
-* Uses the **current directory name** as the executable name.
+If no `build.txt` exists in the current directory, Slop automatically:
+
+* Searches the current directory **and all subdirectories** for `.cpp` files.
+* Compiles every discovered source file.
+* Generates dependency (`.d`) files automatically.
+* Recompiles only modified source files.
+* Links only when required.
+* Uses the current directory name as the executable name.
 
 Example:
 
 ```text
-Calculator/
+PhysicsEngine/
 │
 ├── main.cpp
-├── Math.cpp
-├── Math.h
+├── Engine.cpp
+├── Engine.h
+│
+├── Math/
+│   ├── Matrix.cpp
+│   └── Matrix.h
+│
+└── Renderer/
+    ├── Renderer.cpp
+    └── Renderer.h
 ```
 
-Running:
+Running
 
 ```sh
 slop
 ```
 
-produces:
+automatically builds
 
 ```text
-Calculator
+PhysicsEngine
 ```
 
 No configuration file is required.
 
 ---
 
-## 2. Configured Mode (build.txt)
+## Configured Mode (build.txt)
 
-Create a file named **build.txt** inside your project directory.
+If a file named `build.txt` exists, Slop uses it instead of automatic discovery.
 
-Example:
+Example directory:
 
 ```text
-MyProject/
+Game/
 │
 ├── build.txt
 ├── main.cpp
@@ -114,7 +127,7 @@ MyProject/
 └── Math.h
 ```
 
-Run:
+Run
 
 ```sh
 slop
@@ -130,7 +143,7 @@ Slop
 
 # Creating build.txt
 
-The file contains two entries:
+The file contains two entries.
 
 ```text
 source=main.cpp Player.cpp Math.cpp
@@ -142,15 +155,15 @@ output=Game
 
 ## source=
 
-Lists every C++ source file that belongs to your project.
+Lists every C++ source file that belongs to the project.
 
-Example:
+Example
 
 ```text
 source=main.cpp
 ```
 
-Multiple source files:
+Multiple files
 
 ```text
 source=main.cpp Player.cpp Renderer.cpp Window.cpp
@@ -158,15 +171,15 @@ source=main.cpp Player.cpp Renderer.cpp Window.cpp
 
 Only `.cpp` files should be listed.
 
-Do **not** include header files.
+Do **not** list header files.
 
-Incorrect:
+Incorrect
 
 ```text
 source=main.cpp Player.h
 ```
 
-Correct:
+Correct
 
 ```text
 source=main.cpp Player.cpp
@@ -178,7 +191,7 @@ source=main.cpp Player.cpp
 
 Specifies the executable name.
 
-Example:
+Example
 
 ```text
 output=Game
@@ -193,8 +206,6 @@ output=Calculator
 ---
 
 # Example Project
-
-Directory:
 
 ```text
 Calculator/
@@ -227,41 +238,9 @@ Calculator
 
 ---
 
-# Automatic Mode Example
+# How Slop Works
 
-Directory:
-
-```text
-PhysicsEngine/
-│
-├── main.cpp
-├── Engine.cpp
-├── Engine.h
-├── Math.cpp
-└── Math.h
-```
-
-There is **no** `build.txt`.
-
-Running:
-
-```sh
-slop
-```
-
-automatically builds:
-
-```text
-PhysicsEngine
-```
-
-because the executable name is taken from the current directory.
-
----
-
-# How It Works
-
-For every source file, Slop generates:
+For every source file Slop generates
 
 * an object file (`.o`)
 * a dependency file (`.d`)
@@ -272,27 +251,27 @@ using Clang's dependency generation:
 clang++ -MMD -MP
 ```
 
-The generated `.d` file lists every header included by that source file.
-
-Example:
+Example dependency file
 
 ```text
-main.o: main.cpp Slop.h Math.h
+main.o: main.cpp Player.h Math.h
 ```
 
-If any listed file is newer than `main.o`, only `main.cpp` is recompiled.
+Whenever one of the listed files becomes newer than its object file, Slop recompiles only that source file.
 
 After compilation, Slop compares every object file against the executable.
 
-If at least one object file is newer than the executable, the project is linked again.
+If at least one object file is newer, the executable is linked again.
 
-Otherwise, nothing is rebuilt.
+Otherwise nothing is rebuilt.
+
+This process is known as an **incremental build**.
 
 ---
 
 # Example
 
-First build:
+First build
 
 ```text
 $ slop
@@ -306,7 +285,7 @@ Linking Game
 Build finished successfully!
 ```
 
-Running again without changing anything:
+Running again immediately
 
 ```text
 $ slop
@@ -314,7 +293,7 @@ $ slop
 Build finished successfully!
 ```
 
-Editing `Player.h`:
+Editing `Player.h`
 
 ```text
 $ slop
@@ -326,7 +305,7 @@ Linking Game
 Build finished successfully!
 ```
 
-Notice that only the affected source file is rebuilt.
+Only the affected source file is rebuilt.
 
 ---
 
@@ -336,31 +315,53 @@ Notice that only the affected source file is rebuilt.
 * Automatic header dependency tracking
 * Automatic linking
 * Multiple source file support
-* Automatic source discovery
+* Recursive source discovery
 * Automatic executable naming
 * Optional `build.txt`
 * Simple configuration
+* Automatic dependency generation (`.d`)
+* Automatic object generation (`.o`)
+* Can be installed as a system command (`slop`)
 * No Makefiles required
 * No CMake required
-* Can be installed as a system command (`slop`)
 
 ---
 
 # Limitations
 
-The current version does **not** yet support:
+Current limitations include:
 
-* Compiler options in `build.txt`
-* Include directories (`-I`)
-* Library directories (`-L`)
-* External libraries (`-l`)
-* Recursive source discovery
-* Parallel compilation
-* Debug/Release configurations
-* Windows support
+* Compiler options cannot yet be specified
+* Include directories (`-I`) are not supported
+* Library directories (`-L`) are not supported
+* External libraries (`-l`) are not supported
+* Parallel compilation is not implemented
+* Debug/Release configurations are not supported
+* Windows support is not yet available
+
+---
+
+# Why Slop?
+
+Slop provides a simple alternative to writing long compiler commands or maintaining Makefiles for small and medium-sized C++ projects.
+
+It automatically:
+
+* Finds source files
+* Tracks header dependencies
+* Performs incremental compilation
+* Links only when necessary
+
+allowing you to build an entire project with a single command:
+
+```sh
+slop
+```
 
 ---
 
 # License
 
-This project is open source. Feel free to modify and extend it for your own projects.
+This project is open source.
+
+Feel free to modify, extend, and use Slop in your own projects.
