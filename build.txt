@@ -1,0 +1,2 @@
+source=mains.cpp
+output=Slop
