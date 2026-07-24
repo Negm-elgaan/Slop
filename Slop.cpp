@@ -40,13 +40,13 @@ std::vector <std::string> Slop::GetSource()
 {
 	if (configfile == "")
 	{
-		for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::current_path()))
+		for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::current_path()))
 		{
 			if (entry.is_regular_file())
 			{
 				if (entry.path().extension() == ".cpp")
 				{
-					sourcefilelist.push_back(entry.path().filename().string());
+					sourcefilelist.push_back(std::filesystem::relative(entry.path()).string());
 				}
 			}
 		}
