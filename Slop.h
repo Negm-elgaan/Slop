@@ -8,6 +8,8 @@
 class Slop
 {
 	std::string command;
+	std::string compiler;
+	std::string flags;
 	std::vector<std::string> sourcefilelist;
 	std::vector<std::string> ObjectFileList;
 	std::vector<std::string> DepList;

@@ -1,15 +1,17 @@
 # Slop
 
-Slop is a lightweight C++ build system that automatically performs incremental builds.
+Slop is a lightweight C++ build system that performs fast incremental builds with minimal configuration.
 
 Instead of recompiling an entire project every time, Slop:
 
 * Compiles only source files that have changed.
-* Detects changes in included header files using dependency files (`.d`).
-* Recompiles only the affected source files.
+* Detects header file changes using automatically generated dependency files (`.d`).
+* Recompiles only affected source files.
 * Relinks the executable only when necessary.
-* Automatically discovers all `.cpp` files when no `build.txt` is present.
+* Automatically discovers `.cpp` files when no `build.txt` is present.
 * Searches subdirectories recursively in automatic mode.
+* Supports custom compilers.
+* Supports custom compiler and linker flags.
 
 No Makefiles or CMake are required.
 
@@ -18,8 +20,8 @@ No Makefiles or CMake are required.
 # Requirements
 
 * FreeBSD or Linux
-* Clang++
-* C++17 or later
+* A C++17 compatible compiler
+* Clang++ (default) or any compatible compiler such as GCC
 
 ---
 
@@ -38,7 +40,7 @@ cp Slop /usr/local/bin/slop
 chmod +x /usr/local/bin/slop
 ```
 
-You can now run Slop from any directory simply by typing:
+You can now run Slop from any directory:
 
 ```sh
 slop
@@ -57,23 +59,35 @@ Run it using:
 Slop
 ```
 
+To verify the installed executable:
+
+```sh
+which slop
+```
+
+or
+
+```sh
+which Slop
+```
+
 ---
 
 # Getting Started
 
-Slop supports **two build modes**.
+Slop supports two build modes.
 
 ---
 
-## Automatic Mode (No build.txt)
+# Automatic Mode (No build.txt)
 
 If no `build.txt` exists in the current directory, Slop automatically:
 
-* Searches the current directory **and all subdirectories** for `.cpp` files.
+* Searches the current directory and all subdirectories for `.cpp` files.
 * Compiles every discovered source file.
 * Generates dependency (`.d`) files automatically.
-* Recompiles only modified source files.
-* Links only when required.
+* Performs incremental compilation.
+* Links only when necessary.
 * Uses the current directory name as the executable name.
 
 Example:
@@ -100,7 +114,7 @@ Running
 slop
 ```
 
-automatically builds
+produces
 
 ```text
 PhysicsEngine
@@ -110,11 +124,11 @@ No configuration file is required.
 
 ---
 
-## Configured Mode (build.txt)
+# Configured Mode (build.txt)
 
 If a file named `build.txt` exists, Slop uses it instead of automatic discovery.
 
-Example directory:
+Example:
 
 ```text
 Game/
@@ -127,7 +141,7 @@ Game/
 └── Math.h
 ```
 
-Run
+Run:
 
 ```sh
 slop
@@ -141,29 +155,39 @@ Slop
 
 ---
 
-# Creating build.txt
+# build.txt Format
 
-The file contains two entries.
+Slop currently supports four configuration options.
+
+Example:
 
 ```text
 source=main.cpp Player.cpp Math.cpp
 
 output=Game
+
+compiler=clang++
+
+flags=-std=c++20 -O2
 ```
+
+Only `source=` and `output=` are required.
+
+`compiler=` and `flags=` are optional.
 
 ---
 
 ## source=
 
-Lists every C++ source file that belongs to the project.
+Lists every source file belonging to the project.
 
-Example
+Example:
 
 ```text
 source=main.cpp
 ```
 
-Multiple files
+Multiple files:
 
 ```text
 source=main.cpp Player.cpp Renderer.cpp Window.cpp
@@ -171,18 +195,18 @@ source=main.cpp Player.cpp Renderer.cpp Window.cpp
 
 Only `.cpp` files should be listed.
 
-Do **not** list header files.
+Do **not** include header files.
 
-Incorrect
+Correct:
 
 ```text
-source=main.cpp Player.h
+source=main.cpp Math.cpp
 ```
 
-Correct
+Incorrect:
 
 ```text
-source=main.cpp Player.cpp
+source=main.cpp Math.h
 ```
 
 ---
@@ -191,17 +215,71 @@ source=main.cpp Player.cpp
 
 Specifies the executable name.
 
-Example
-
-```text
-output=Game
-```
-
-or
+Example:
 
 ```text
 output=Calculator
 ```
+
+---
+
+## compiler= (Optional)
+
+Specifies which compiler Slop should invoke.
+
+Examples:
+
+```text
+compiler=clang++
+```
+
+```text
+compiler=g++
+```
+
+If omitted, Slop uses:
+
+```text
+clang++
+```
+
+---
+
+## flags= (Optional)
+
+Specifies additional compiler and linker flags.
+
+Examples:
+
+```text
+flags=-std=c++20 -O3
+```
+
+Enable warnings:
+
+```text
+flags=-Wall -Wextra
+```
+
+Specify include directories:
+
+```text
+flags=-Iinclude
+```
+
+Link libraries:
+
+```text
+flags=-L/usr/local/lib -lboost_system
+```
+
+OpenCV example:
+
+```text
+flags=-I/usr/local/include/opencv4 -L/usr/local/lib -lopencv_core -lopencv_imgproc -lopencv_highgui
+```
+
+Flags are applied during both compilation and linking.
 
 ---
 
@@ -222,6 +300,10 @@ build.txt
 source=main.cpp Math.cpp
 
 output=Calculator
+
+compiler=clang++
+
+flags=-std=c++20 -O2
 ```
 
 Running
@@ -238,40 +320,64 @@ Calculator
 
 ---
 
+# Third-Party Libraries
+
+Slop can build projects using external libraries provided the required compiler and linker options are supplied through `flags=`.
+
+Examples include:
+
+* OpenCV
+* Boost
+* ZeroMQ
+* SDL2
+* OpenSSL
+* GLFW
+* fmt
+* spdlog
+* Many other standard C++ libraries
+
+Example:
+
+```text
+flags=-I/usr/local/include -L/usr/local/lib -lboost_system
+```
+
+---
+
 # How Slop Works
 
-For every source file Slop generates
+For every source file Slop generates:
 
 * an object file (`.o`)
 * a dependency file (`.d`)
 
-using Clang's dependency generation:
+using compiler dependency generation:
 
 ```sh
 clang++ -MMD -MP
 ```
 
-Example dependency file
+Example dependency file:
 
 ```text
 main.o: main.cpp Player.h Math.h
 ```
 
-Whenever one of the listed files becomes newer than its object file, Slop recompiles only that source file.
+Whenever any dependency becomes newer than its object file, only that source file is rebuilt.
 
 After compilation, Slop compares every object file against the executable.
 
-If at least one object file is newer, the executable is linked again.
+If at least one object file is newer, the executable is relinked.
 
-Otherwise nothing is rebuilt.
+Otherwise, nothing is rebuilt.
 
-This process is known as an **incremental build**.
+This process is called an **incremental build**.
 
 ---
 
 # Example
 
-First build
+First build:
 
 ```text
 $ slop
@@ -285,7 +391,7 @@ Linking Game
 Build finished successfully!
 ```
 
-Running again immediately
+Running again immediately:
 
 ```text
 $ slop
@@ -293,7 +399,7 @@ $ slop
 Build finished successfully!
 ```
 
-Editing `Player.h`
+Editing `Player.h`:
 
 ```text
 $ slop
@@ -312,38 +418,40 @@ Only the affected source file is rebuilt.
 # Current Features
 
 * Incremental compilation
+* Incremental linking
+* Automatic dependency generation (`.d`)
+* Automatic object generation (`.o`)
 * Automatic header dependency tracking
-* Automatic linking
 * Multiple source file support
 * Recursive source discovery
 * Automatic executable naming
 * Optional `build.txt`
-* Simple configuration
-* Automatic dependency generation (`.d`)
-* Automatic object generation (`.o`)
-* Can be installed as a system command (`slop`)
+* Custom compiler support
+* Custom compiler flags
+* Third-party library support through `flags=`
+* System-wide installation (`slop`)
 * No Makefiles required
 * No CMake required
+* Self-hosting (Slop can rebuild itself)
 
 ---
 
-# Limitations
+# Current Limitations
 
 Current limitations include:
 
-* Compiler options cannot yet be specified
-* Include directories (`-I`) are not supported
-* Library directories (`-L`) are not supported
-* External libraries (`-l`) are not supported
-* Parallel compilation is not implemented
-* Debug/Release configurations are not supported
-* Windows support is not yet available
+* One executable target per project
+* No parallel compilation
+* No Debug/Release build profiles
+* No separate compile flags and linker flags
+* No custom pre-build or post-build commands
+* Windows support has not yet been implemented
 
 ---
 
 # Why Slop?
 
-Slop provides a simple alternative to writing long compiler commands or maintaining Makefiles for small and medium-sized C++ projects.
+Slop provides a lightweight alternative to writing long compiler commands or maintaining Makefiles for small and medium-sized C++ projects.
 
 It automatically:
 
@@ -351,8 +459,10 @@ It automatically:
 * Tracks header dependencies
 * Performs incremental compilation
 * Links only when necessary
+* Supports custom compilers
+* Supports compiler and linker flags
 
-allowing you to build an entire project with a single command:
+allowing an entire project to be built with a single command:
 
 ```sh
 slop

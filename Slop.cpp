@@ -63,6 +63,18 @@ std::vector <std::string> Slop::GetSource()
 	}
 	output = line.substr(line.find("output=") + 7);
 	output = output.substr(0 , output.find("\n"));
+	size_t pos = line.find("flags=");
+	if (pos != std::string::npos)
+	{
+		flags = line.substr(pos + 5);
+		flags = flags.substr(0 , flags.find("\n"));
+	}
+	pos = line.find("compiler=");
+	if (pos != std::string::npos)
+	{
+		compiler = line.substr(pos + 8);
+		compiler = compiler.substr(0 , compiler.find("\n"));
+	}
 	line  = line.substr(0 , line.find("output=") - 1);
 	line = line.substr(line.find("source=") + 7);
 	return splitstring(line);
@@ -97,6 +109,8 @@ std::vector<std::string> Slop::GetDep(std::string filename)
 Slop::Slop()
 {
 	configfile = "";
+	compiler = "";
+	flags = "";
 }
 
 Slop::Slop(std::string filename)
@@ -106,18 +120,35 @@ Slop::Slop(std::string filename)
 	//ObjectFileName.replace(ObjectFileName.find(".cpp") + 1 , 3 , "o"); 
 	//command = "g++ -MMD -MP -c " + sourcefilename + " -o " + ObjectFileName;
 	configfile = filename;
+	compiler = "";
+	flags = "";
 }
 
 int Slop::Build()
 {
 	sourcefilelist = GetSource();
 	GetObject();
-	std::string compile = "clang++ -MMD -MP -c ";
+	std::string compile;
+	if (!compiler.empty())
+	{
+		compile = compiler + " -MMD -MP -c ";	
+	}
+	else
+	{
+		compile = "clang++ -MMD -MP -c ";
+	}
 	for (int i = 0 ; i < sourcefilelist.size(); i++)
 	{
 		if (!std::filesystem::exists(ObjectFileList[i]))
 		{
-			command = compile + sourcefilelist[i] + " -o " + ObjectFileList[i];
+			if (!flags.empty())
+			{
+				command = compile + flags + " " + sourcefilelist[i] + " -o " + ObjectFileList[i];
+			}
+			else
+			{
+				command = compile + sourcefilelist[i] + " -o " + ObjectFileList[i];
+			}
 			int result = std::system(command.c_str());
 			if (result != 0)
 			{
@@ -137,7 +168,14 @@ int Slop::Build()
 
 				if (deptimestamp > objtimestamp)
 				{
-					command = compile + sourcefilelist[i] + " -o " + ObjectFileList[i];
+					if (!flags.empty())
+					{
+						command = compile + flags + " " + sourcefilelist[i] + " -o " + ObjectFileList[i];
+					}
+					else
+					{
+						command = compile + sourcefilelist[i] + " -o " + ObjectFileList[i];
+					}
 					int result = std::system(command.c_str());
 					if (result != 0)
 					{
@@ -160,13 +198,24 @@ int Slop::Build()
 
 			if (objtimestamp > exetimestamp)
 			{
-				command = "clang++ ";
+				if (!compiler.empty())
+				{
+					command = compiler + " ";
+				}
+				else
+				{
+					command = "clang++ ";
+				}
 				for (int i = 0 ; i < ObjectFileList.size() ; i++)
 				{
 					command += ObjectFileList[i] + " ";
 				}
 						
 				command += "-o " + output;
+				if (!flags.empty())
+				{
+					command += " " + flags;
+				}
 				int result = std::system(command.c_str());
 				if (result == 0)
 				{
@@ -182,13 +231,25 @@ int Slop::Build()
 
 	else
 	{
-		command = "clang++ ";
+		if (!compiler.empty())
+		{
+			command = compiler + " ";
+		}
+		else
+		{
+			command = "clang++ ";
+		}
+
 		for (int i = 0 ; i < ObjectFileList.size() ; i++)
 		{
 			command += ObjectFileList[i] + " " ;
 		}
 
 		command += "-o " + output;
+		if (!flags.empty())
+		{
+			command += " " + flags;
+		}
 		int result = std::system(command.c_str());
 		if (result == 0)
 		{
