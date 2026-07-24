@@ -4,7 +4,7 @@
 #include <vector>
 #include <fstream>
 #include <sstream>
-// dependency test0
+
 class Slop
 {
 	std::string command;
@@ -52,6 +52,21 @@ class Slop
 
 	std::vector <std::string> GetSource()
 	{
+		if (configfile == "")
+		{
+			for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::current_path()))
+			{
+				if (entry.is_regular_file())
+				{
+					if (entry.path().extension() == ".cpp")
+					{
+						sourcefilelist.push_back(entry.path().filename().string());
+					}
+				}
+			}
+			output = std::filesystem::current_path().filename().string();
+			return sourcefilelist;
+		}
 		std::ifstream file(configfile);
 		std::string line;
 		if (file.is_open())
@@ -95,6 +110,11 @@ class Slop
 	
 	public:
 
+		Slop()
+		{
+			configfile = "";
+		}		
+		
 		Slop(std::string filename)
 		{
 			//sourcefilename = filename;
