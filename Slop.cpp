@@ -66,13 +66,13 @@ std::vector <std::string> Slop::GetSource()
 	size_t pos = line.find("flags=");
 	if (pos != std::string::npos)
 	{
-		flags = line.substr(pos + 5);
+		flags = line.substr(pos + 6);
 		flags = flags.substr(0 , flags.find("\n"));
 	}
 	pos = line.find("compiler=");
 	if (pos != std::string::npos)
 	{
-		compiler = line.substr(pos + 8);
+		compiler = line.substr(pos + 9);
 		compiler = compiler.substr(0 , compiler.find("\n"));
 	}
 	line  = line.substr(0 , line.find("output=") - 1);
