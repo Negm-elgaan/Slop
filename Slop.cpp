@@ -10,7 +10,7 @@ std::vector<std::string> Slop::splitstring(std::string line)
 
 	for (int i = 0 ; i < line.size() ; i++)
 	{
-		if (line[i] == ' ' || line[i] == '\t' || line[i] == '\n' || line[i] == '\\')
+		if (line[i] == ' ' || line[i] == '\t' || line[i] == '\n' /*|| line[i] == '\\'*/)
 		{
 			if (!firstocc)
 			{
@@ -124,9 +124,38 @@ Slop::Slop(std::string filename)
 	flags = "";
 }
 
+void Slop::CheckDir()
+{
+	std::vector <std::string> Expanded;
+	for (int i = 0 ; i < sourcefilelist.size(); i++)
+	{
+		std::filesystem::path my_path(sourcefilelist[i]);
+		if (std::filesystem::is_directory(my_path))
+		{
+			for (const auto& entry : std::filesystem::recursive_directory_iterator(my_path))
+			{
+				if (entry.is_regular_file())
+				{
+					if (entry.path().extension() == ".cpp")
+					{
+						Expanded.push_back(std::filesystem::relative(entry.path()).string());
+					}
+				}
+			}
+		}
+		else
+		{
+			Expanded.push_back(sourcefilelist[i]);
+		}
+	}
+	
+	sourcefilelist = Expanded;
+}
+
 int Slop::Build()
 {
 	sourcefilelist = GetSource();
+	CheckDir();
 	GetObject();
 	std::string compile;
 	if (!compiler.empty())
