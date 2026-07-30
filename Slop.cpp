@@ -288,4 +288,33 @@ int Slop::Build()
 		return -1;	
 	}
 
-}	
+}
+
+int Slop::Clean()
+{
+	if (output == "")
+	{
+		GetSource();
+	}
+
+	for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::current_path()))
+	{
+		if (entry.is_regular_file())
+		{
+			if (entry.path().extension() == ".d" || entry.path().extension() == ".o" || entry.path().filename() == output)
+			{
+				try
+				{
+					std::filesystem::remove(std::filesystem::relative(entry.path()).string());
+				}
+				catch (const std::filesystem::filesystem_error& e)
+				{
+					std::cerr << "Error: " << e.what() << "\n";
+					return -1;
+				}
+			}
+		}
+	}
+	
+	return 0;
+}

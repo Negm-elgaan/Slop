@@ -33,4 +33,6 @@ class Slop
 		void CheckDir();		
 		
 		int Build();
+		
+		int Clean();
 };

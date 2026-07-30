@@ -3,9 +3,23 @@
 //NOTE build.txt must come like this
 //source=example1.cpp example2.cpp example3.cpp etc
 //output=something 
-int main()
+int main(int argc , char* argv[])
 {
 	Slop* SlopBuilder;
+	if (argc > 0)
+	{
+		if (std::string(argv[1]) == "clean")
+		{
+			SlopBuilder = new Slop();
+			if (SlopBuilder->Clean() == 0)
+			{
+				delete SlopBuilder;
+				return 0;
+			}
+			delete SlopBuilder;
+			return -1;
+		}
+	}
 	if (std::filesystem::exists("build.txt"))
 	{
 		SlopBuilder = new Slop("build.txt");
