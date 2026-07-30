@@ -6,7 +6,7 @@
 int main(int argc , char* argv[])
 {
 	Slop* SlopBuilder;
-	if (argc > 0)
+	if (argc > 1)
 	{
 		if (std::string(argv[1]) == "clean")
 		{
