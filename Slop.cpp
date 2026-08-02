@@ -10,7 +10,7 @@ std::vector<std::string> Slop::splitstring(std::string line)
 
 	for (int i = 0 ; i < line.size() ; i++)
 	{
-		if (line[i] == ' ' || line[i] == '\t' || line[i] == '\n' /*|| line[i] == '\\'*/)
+		if (line[i] == ' ' || line[i] == '\t' || line[i] == '\n' /*|| line[i] == '\\'*/ || line[i] == '\r')
 		{
 			if (!firstocc)
 			{
@@ -192,6 +192,10 @@ int Slop::Build()
 			DepList = GetDep(depfilename);
 			for (int j = 0 ; j < DepList.size() ; j++)
 			{
+				if (!std::filesystem::exists(DepList[j]))
+    				{
+        				continue;
+    				}
 				auto deptimestamp = std::filesystem::last_write_time(DepList[j]);
 				auto objtimestamp = std::filesystem::last_write_time(ObjectFileList[i]);
 
