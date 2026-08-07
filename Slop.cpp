@@ -40,7 +40,7 @@ std::vector <std::string> Slop::GetSource()
 {
 	sourcefilelist.clear();
 	ObjectFileList.clear();
-	DepList.clear();
+	//DepList.clear();
 	if (configfile == "")
 	{
 		for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::current_path()))
@@ -169,8 +169,15 @@ int Slop::Build()
 	{
 		compile = "clang++ -MMD -MP -c ";
 	}
+	std::atomic<bool> failed(false);
+	#pragma omp parallel for schedule(dynamic)
 	for (int i = 0 ; i < sourcefilelist.size(); i++)
 	{
+		if (failed.load())
+		{
+    			continue;
+		}
+		std::string command;
 		if (!std::filesystem::exists(ObjectFileList[i]))
 		{
 			if (!flags.empty())
@@ -184,7 +191,8 @@ int Slop::Build()
 			int result = std::system(command.c_str());
 			if (result != 0)
 			{
-				return -1;
+				//return -1;
+				failed = true;
 			}
 		}
 				
@@ -192,7 +200,8 @@ int Slop::Build()
 		{
 			std::string depfilename = sourcefilelist[i];
 			depfilename.replace(depfilename.find(".cpp") + 1 , 3 ,"d");
-			DepList = GetDep(depfilename);
+			//DepList = GetDep(depfilename);
+			std::vector<std::string> DepList = GetDep(depfilename);
 			for (int j = 0 ; j < DepList.size() ; j++)
 			{
 				if (!std::filesystem::exists(DepList[j]))
@@ -215,7 +224,8 @@ int Slop::Build()
 					int result = std::system(command.c_str());
 					if (result != 0)
 					{
-						return -1;
+						//return -1;
+						failed = true;
 					}
 					break;
 				}
@@ -224,6 +234,12 @@ int Slop::Build()
 					
 		}
 	}
+
+	if (failed.load())
+	{
+		return -1 ;
+	}
+
 	if (std::filesystem::exists(output))
 	{
 		auto exetimestamp = std::filesystem::last_write_time(output);
@@ -234,6 +250,7 @@ int Slop::Build()
 
 			if (objtimestamp > exetimestamp)
 			{
+				std::string command;
 				if (!compiler.empty())
 				{
 					command = compiler + " ";
@@ -267,6 +284,7 @@ int Slop::Build()
 
 	else
 	{
+		std::string command;
 		if (!compiler.empty())
 		{
 			command = compiler + " ";

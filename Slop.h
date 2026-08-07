@@ -4,15 +4,16 @@
 #include <vector>
 #include <fstream>
 #include <sstream>
+#include <atomic>
 
 class Slop
 {
-	std::string command;
+	//std::string command;
 	std::string compiler;
 	std::string flags;
 	std::vector<std::string> sourcefilelist;
 	std::vector<std::string> ObjectFileList;
-	std::vector<std::string> DepList;
+	//std::vector<std::string> DepList;
 	std::string configfile;
 	std::string output;
 	const std::string version = "1.7";
