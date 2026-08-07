@@ -38,6 +38,9 @@ std::vector<std::string> Slop::splitstring(std::string line)
 
 std::vector <std::string> Slop::GetSource()
 {
+	sourcefilelist.clear();
+	ObjectFileList.clear();
+	DepList.clear();
 	if (configfile == "")
 	{
 		for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::current_path()))
@@ -321,4 +324,20 @@ int Slop::Clean()
 	}
 	
 	return 0;
+}
+
+int Slop::Run()
+{
+	if (Build() != 0)
+	{
+		return -1;
+	}
+	std::string command = "./" + output;
+	int result = std::system(command.c_str());
+	return result;
+}
+
+void Slop::Version()
+{
+	std::cout << version << std::endl;
 }

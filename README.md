@@ -1,27 +1,64 @@
-# Slop
+# Slop v1.7
 
-Slop is a lightweight C++ build system that performs fast incremental builds with minimal configuration.
+Slop is a lightweight, self-hosting C++ build system designed for fast incremental builds with minimal configuration.
 
-Instead of recompiling an entire project every time, Slop:
+Instead of recompiling an entire project every time, Slop only rebuilds what has changed. It automatically tracks header dependencies, recompiles affected source files, and relinks the executable only when necessary.
 
-* Compiles only source files that have changed.
-* Detects header file changes using automatically generated dependency files (`.d`).
-* Recompiles only affected source files.
-* Relinks the executable only when necessary.
-* Automatically discovers `.cpp` files when no `build.txt` is present.
-* Searches subdirectories recursively in automatic mode.
-* Supports custom compilers.
-* Supports custom compiler and linker flags.
+When no configuration file is present, Slop automatically discovers every `.cpp` file in the project recursively, making it possible to build many projects without writing any build scripts.
 
-No Makefiles or CMake are required.
+Slop is completely self-hosting—it can rebuild itself using Slop.
+
+No Makefiles. No CMake. Just run:
+
+```sh
+slop
+```
+
+---
+
+# What's New in v1.7
+
+- Added `run` command
+- Added `clean` command
+- Added `rebuild` command
+- Added `--version`
+- Improved automatic project discovery
+- Improved recursive directory handling
+- Improved incremental rebuild logic
+- Improved self-hosting support
+
+---
+
+# Features
+
+- Fast incremental compilation
+- Incremental linking
+- Automatic dependency generation (`.d`)
+- Automatic object generation (`.o`)
+- Automatic header dependency tracking
+- Recursive source discovery
+- Automatic project discovery (no configuration required)
+- Optional `build.txt`
+- Custom compiler support
+- Custom compiler and linker flags
+- Third-party library support
+- Automatic executable naming
+- Self-hosting
+- Build command
+- Run command
+- Clean command
+- Rebuild command
+- Version command
+- No Makefiles required
+- No CMake required
 
 ---
 
 # Requirements
 
-* FreeBSD or Linux
-* A C++17 compatible compiler
-* Clang++ (default) or any compatible compiler such as GCC
+- FreeBSD or Linux
+- C++17 compatible compiler
+- Clang++ (default) or GCC
 
 ---
 
@@ -33,33 +70,21 @@ Compile Slop:
 clang++ mains.cpp Slop.cpp -o Slop
 ```
 
-(Optional) Install it system-wide:
+Install system-wide:
 
 ```sh
 cp Slop /usr/local/bin/slop
 chmod +x /usr/local/bin/slop
 ```
 
-You can now run Slop from any directory:
-
-```sh
-slop
-```
-
-If you prefer the original name:
+or
 
 ```sh
 cp Slop /usr/local/bin/Slop
 chmod +x /usr/local/bin/Slop
 ```
 
-Run it using:
-
-```sh
-Slop
-```
-
-To verify the installed executable:
+Verify installation:
 
 ```sh
 which slop
@@ -71,26 +96,70 @@ or
 which Slop
 ```
 
+Display the installed version:
+
+```sh
+slop --version
+```
+
+---
+
+# Command Line
+
+Build the current project:
+
+```sh
+slop
+```
+
+Build and immediately run the executable:
+
+```sh
+slop run
+```
+
+Remove generated files (`.o`, `.d`, and the executable):
+
+```sh
+slop clean
+```
+
+Force a complete rebuild:
+
+```sh
+slop rebuild
+```
+
+Display the current version:
+
+```sh
+slop --version
+```
+
 ---
 
 # Getting Started
 
 Slop supports two build modes.
 
+- Automatic Mode
+- Configured Mode (`build.txt`)
+
 ---
 
-# Automatic Mode (No build.txt)
+# Automatic Mode
 
 If no `build.txt` exists in the current directory, Slop automatically:
 
-* Searches the current directory and all subdirectories for `.cpp` files.
-* Compiles every discovered source file.
-* Generates dependency (`.d`) files automatically.
-* Performs incremental compilation.
-* Links only when necessary.
-* Uses the current directory name as the executable name.
+- Searches the current directory recursively
+- Finds every `.cpp` source file
+- Generates `.o` files
+- Generates `.d` dependency files
+- Performs incremental compilation
+- Performs incremental linking
+- Uses the current directory name as the executable name
 
-Example:
+Example project:
 
 ```text
 PhysicsEngine/
@@ -124,11 +193,11 @@ No configuration file is required.
 
 ---
 
-# Configured Mode (build.txt)
+# Configured Mode (`build.txt`)
 
 If a file named `build.txt` exists, Slop uses it instead of automatic discovery.
 
-Example:
+Example project:
 
 ```text
 Game/
@@ -159,8 +228,6 @@ Slop
 
 Slop currently supports four configuration options.
 
-Example:
-
 ```text
 source=main.cpp Player.cpp Math.cpp
 
@@ -175,13 +242,11 @@ Only `source=` and `output=` are required.
 
 `compiler=` and `flags=` are optional.
 
----
-
 ## source=
 
-Lists every source file belonging to the project.
+Lists every source file that belongs to the project.
 
-Example:
+Single file:
 
 ```text
 source=main.cpp
@@ -193,9 +258,17 @@ Multiple files:
 source=main.cpp Player.cpp Renderer.cpp Window.cpp
 ```
 
-Only `.cpp` files should be listed.
+Directories may also be specified. Slop will recursively search them for `.cpp` files.
 
-Do **not** include header files.
+Example:
+
+```text
+source=src engine tests
+```
+
+which is equivalent to listing every `.cpp` file inside those directories.
+
+Only source files should be listed.
 
 Correct:
 
@@ -225,19 +298,21 @@ output=Calculator
 
 ## compiler= (Optional)
 
-Specifies which compiler Slop should invoke.
+Specifies the compiler Slop should invoke.
 
-Examples:
+Example:
 
 ```text
 compiler=clang++
 ```
 
+or
+
 ```text
 compiler=g++
 ```
 
-If omitted, Slop uses:
+If omitted, Slop defaults to:
 
 ```text
 clang++
@@ -258,7 +333,7 @@ flags=-std=c++20 -O3
 Enable warnings:
 
 ```text
-flags=-Wall -Wextra
+flags=-Wall -Wextra -pedantic
 ```
 
 Specify include directories:
@@ -276,10 +351,14 @@ flags=-L/usr/local/lib -lboost_system
 OpenCV example:
 
 ```text
-flags=-I/usr/local/include/opencv4 -L/usr/local/lib -lopencv_core -lopencv_imgproc -lopencv_highgui
+flags=-I/usr/local/include/opencv4 \
+-L/usr/local/lib \
+-lopencv_core \
+-lopencv_imgproc \
+-lopencv_highgui
 ```
 
-Flags are applied during both compilation and linking.
+Flags are passed during both compilation and linking.
 
 ---
 
@@ -294,7 +373,7 @@ Calculator/
 └── Math.h
 ```
 
-build.txt
+Example `build.txt`:
 
 ```text
 source=main.cpp Math.cpp
@@ -306,40 +385,16 @@ compiler=clang++
 flags=-std=c++20 -O2
 ```
 
-Running
+Build:
 
 ```sh
 slop
 ```
 
-produces
+Run:
 
-```text
-Calculator
-```
-
----
-
-# Third-Party Libraries
-
-Slop can build projects using external libraries provided the required compiler and linker options are supplied through `flags=`.
-
-Examples include:
-
-* OpenCV
-* Boost
-* ZeroMQ
-* SDL2
-* OpenSSL
-* GLFW
-* fmt
-* spdlog
-* Many other standard C++ libraries
-
-Example:
-
-```text
-flags=-I/usr/local/include -L/usr/local/lib -lboost_system
+```sh
+slop run
 ```
 
 ---
@@ -348,30 +403,30 @@ flags=-I/usr/local/include -L/usr/local/lib -lboost_system
 
 For every source file Slop generates:
 
-* an object file (`.o`)
-* a dependency file (`.d`)
+- An object file (`.o`)
+- A dependency file (`.d`)
 
-using compiler dependency generation:
+using the compiler's dependency generation:
 
 ```sh
 clang++ -MMD -MP
 ```
 
-Example dependency file:
+Example:
 
 ```text
 main.o: main.cpp Player.h Math.h
 ```
 
-Whenever any dependency becomes newer than its object file, only that source file is rebuilt.
+Whenever one of those dependencies becomes newer than the corresponding object file, only that source file is rebuilt.
 
-After compilation, Slop compares every object file against the executable.
+After compilation, Slop compares the timestamps of every object file with the executable.
 
-If at least one object file is newer, the executable is relinked.
+If any object file is newer, the executable is relinked.
 
-Otherwise, nothing is rebuilt.
+Otherwise, nothing happens.
 
-This process is called an **incremental build**.
+This process is known as an **incremental build**.
 
 ---
 
@@ -386,12 +441,12 @@ Compiling main.cpp
 Compiling Player.cpp
 Compiling Math.cpp
 
-Linking Game
+Linking Calculator
 
 Build finished successfully!
 ```
 
-Running again immediately:
+Running Slop again immediately:
 
 ```text
 $ slop
@@ -399,14 +454,14 @@ $ slop
 Build finished successfully!
 ```
 
-Editing `Player.h`:
+Editing `Math.h`:
 
 ```text
 $ slop
 
-Recompiling Player.cpp
+Recompiling Math.cpp
 
-Linking Game
+Linking Calculator
 
 Build finished successfully!
 ```
@@ -415,24 +470,43 @@ Only the affected source file is rebuilt.
 
 ---
 
-# Current Features
+# Third-Party Libraries
 
-* Incremental compilation
-* Incremental linking
-* Automatic dependency generation (`.d`)
-* Automatic object generation (`.o`)
-* Automatic header dependency tracking
-* Multiple source file support
-* Recursive source discovery
-* Automatic executable naming
-* Optional `build.txt`
-* Custom compiler support
-* Custom compiler flags
-* Third-party library support through `flags=`
-* System-wide installation (`slop`)
-* No Makefiles required
-* No CMake required
-* Self-hosting (Slop can rebuild itself)
+Slop supports external libraries through the `flags=` option.
+
+Examples include:
+
+- OpenCV
+- Boost
+- SDL2
+- GLFW
+- OpenSSL
+- ZeroMQ
+- fmt
+- spdlog
+- and many more.
+
+Example:
+
+```text
+flags=-I/usr/local/include -L/usr/local/lib -lboost_system
+```
+
+---
+
+# Self-Hosting
+
+Slop is capable of building itself.
+
+Simply enter the Slop source directory and run:
+
+```sh
+slop
+```
+
+Any modifications to the Slop source code are detected automatically.
+
+Only the modified files are rebuilt before linking a new Slop executable.
 
 ---
 
@@ -440,38 +514,67 @@ Only the affected source file is rebuilt.
 
 Current limitations include:
 
-* One executable target per project
-* No parallel compilation
-* No Debug/Release build profiles
-* No separate compile flags and linker flags
-* No custom pre-build or post-build commands
-* Windows support has not yet been implemented
+- One executable target per project
+- No parallel compilation
+- No Debug/Release profiles
+- No separate compile and linker flags
+- No install rules
+- No custom pre-build commands
+- No custom post-build commands
+- No Windows support (planned)
 
 ---
 
 # Why Slop?
 
-Slop provides a lightweight alternative to writing long compiler commands or maintaining Makefiles for small and medium-sized C++ projects.
+Slop was designed to remove the need for writing Makefiles or CMake projects for many C++ applications.
 
-It automatically:
+Instead of maintaining build scripts, Slop automatically:
 
-* Finds source files
-* Tracks header dependencies
-* Performs incremental compilation
-* Links only when necessary
-* Supports custom compilers
-* Supports compiler and linker flags
+- Finds source files
+- Tracks header dependencies
+- Rebuilds only what changed
+- Relinks only when necessary
+- Supports custom compilers
+- Supports custom compiler flags
 
-allowing an entire project to be built with a single command:
+Building a project becomes as simple as:
 
 ```sh
 slop
 ```
 
+or
+
+```sh
+slop run
+```
+
+The result is a fast, lightweight build system focused on simplicity while still providing efficient incremental compilation.
+
+---
+
+# Roadmap
+
+Future versions may include:
+
+- Parallel compilation
+- Multiple executable targets
+- Static library support
+- Shared library support
+- Build profiles (Debug/Release)
+- Separate compiler and linker flags
+- Pre-build and post-build commands
+- Windows support
+- Automatic self-rebuild from any installation
+- Colored build output
+
 ---
 
 # License
 
-This project is open source.
+Slop is open source.
 
-Feel free to modify, extend, and use Slop in your own projects.
+You are free to use, modify, distribute, and extend it for personal or commercial projects.
+
+Contributions, bug reports, and feature suggestions are always welcome.

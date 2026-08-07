@@ -19,6 +19,46 @@ int main(int argc , char* argv[])
 			delete SlopBuilder;
 			return -1;
 		}
+		
+		if (std::string(argv[1]) == "run")
+		{
+			SlopBuilder = new Slop();
+			if (SlopBuilder->Run() == 0)
+			{
+				delete SlopBuilder;
+				return 0;
+			}
+			delete SlopBuilder;
+			return -1;
+		}
+		
+		if (std::string(argv[1]) == "--version")
+		{
+			SlopBuilder = new Slop();
+			SlopBuilder->Version();
+			delete SlopBuilder;
+			return 0;
+		}
+
+		if (std::string(argv[1]) == "rebuild")
+		{
+			SlopBuilder = new Slop();
+			if (SlopBuilder->Clean() == 0)
+			{
+				if (SlopBuilder->Build() == 0)
+				{
+					std::cout << "\nbuild finished successfully!\n";
+					delete SlopBuilder;
+					return 0;
+				}
+				std::cout << "\nbuild failed!\n";
+				delete SlopBuilder;
+				return -1;
+			}
+			std::cout << "\nbuild failed!\n";
+			delete SlopBuilder;
+			return -1;
+		}
 	}
 	if (std::filesystem::exists("build.txt"))
 	{

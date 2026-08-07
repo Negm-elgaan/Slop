@@ -15,6 +15,7 @@ class Slop
 	std::vector<std::string> DepList;
 	std::string configfile;
 	std::string output;
+	const std::string version = "1.7";
 
 	std::vector<std::string> splitstring(std::string line);
 
@@ -35,4 +36,8 @@ class Slop
 		int Build();
 		
 		int Clean();
+		
+		int Run();
+
+		void Version();
 };
