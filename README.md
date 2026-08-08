@@ -16,7 +16,7 @@ slop
 
 ---
 
-# What's New in v1.7
+# What's New in v2.0
 
 - Added `run` command
 - Added `clean` command
