@@ -1,4 +1,4 @@
-# Slop v1.7
+# Slop v2.0
 
 Slop is a lightweight, self-hosting C++ build system designed for fast incremental builds with minimal configuration.
 
