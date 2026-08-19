@@ -59,6 +59,34 @@ int main(int argc , char* argv[])
 			delete SlopBuilder;
 			return -1;
 		}
+
+		if (std::string(argv[1]) == "compile")
+		{
+			SlopBuilder = new Slop();
+			if (SlopBuilder->Compile() == 0)
+			{
+				std::cout << "\ncompilation finished successfully!\n";
+				delete SlopBuilder;
+				return 0;
+			}
+			std::cout << "\ncompilation failed!\n";
+			delete SlopBuilder;
+			return -1;
+		}
+
+		if (std::string(argv[1]) == "link")
+		{
+			SlopBuilder = new Slop();
+			if (SlopBuilder->Link() == 0)
+			{
+				std::cout << "\nLinking finished successfully!\n";
+				delete SlopBuilder;
+				return 0;
+			}
+			std::cout << "\nLinking failed!\n";
+			delete SlopBuilder;
+			return -1;
+		}
 	}
 	if (std::filesystem::exists("build.txt"))
 	{

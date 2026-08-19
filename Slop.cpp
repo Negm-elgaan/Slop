@@ -103,8 +103,13 @@ std::vector<std::string> Slop::GetDep(std::string filename)
 		buffer << file.rdbuf();
 		line = buffer.str();
 	}
-
-	line = line.substr(line.find(":")  + 2);
+	size_t pos = line.find(":");
+	if (pos == std::string::npos)
+	{
+		return {};
+	}
+	
+	line = line.substr(pos + 2);
 	line = line.substr(0 , line.find("\n"));
 	return splitstring(line);
 }
@@ -155,7 +160,7 @@ void Slop::CheckDir()
 	sourcefilelist = Expanded;
 }
 
-int Slop::Build()
+int Slop::Compile()
 {
 	sourcefilelist = GetSource();
 	CheckDir();
@@ -240,6 +245,11 @@ int Slop::Build()
 		return -1 ;
 	}
 
+	return 0;
+}
+
+int Slop::Link()
+{
 	if (std::filesystem::exists(output))
 	{
 		auto exetimestamp = std::filesystem::last_write_time(output);
@@ -312,6 +322,182 @@ int Slop::Build()
 				
 		return -1;	
 	}
+
+	return 0;
+}
+
+int Slop::Build()
+{
+	/*sourcefilelist = GetSource();
+	CheckDir();
+	GetObject();
+	std::string compile;
+	if (!compiler.empty())
+	{
+		compile = compiler + " -MMD -MP -c ";	
+	}
+	else
+	{
+		compile = "clang++ -MMD -MP -c ";
+	}
+	std::atomic<bool> failed(false);
+	#pragma omp parallel for schedule(dynamic)
+	for (int i = 0 ; i < sourcefilelist.size(); i++)
+	{
+		if (failed.load())
+		{
+    			continue;
+		}
+		std::string command;
+		if (!std::filesystem::exists(ObjectFileList[i]))
+		{
+			if (!flags.empty())
+			{
+				command = compile + flags + " " + sourcefilelist[i] + " -o " + ObjectFileList[i];
+			}
+			else
+			{
+				command = compile + sourcefilelist[i] + " -o " + ObjectFileList[i];
+			}
+			int result = std::system(command.c_str());
+			if (result != 0)
+			{
+				//return -1;
+				failed = true;
+			}
+		}
+				
+		else
+		{
+			std::string depfilename = sourcefilelist[i];
+			depfilename.replace(depfilename.find(".cpp") + 1 , 3 ,"d");
+			//DepList = GetDep(depfilename);
+			std::vector<std::string> DepList = GetDep(depfilename);
+			for (int j = 0 ; j < DepList.size() ; j++)
+			{
+				if (!std::filesystem::exists(DepList[j]))
+    				{
+        				continue;
+    				}
+				auto deptimestamp = std::filesystem::last_write_time(DepList[j]);
+				auto objtimestamp = std::filesystem::last_write_time(ObjectFileList[i]);
+
+				if (deptimestamp > objtimestamp)
+				{
+					if (!flags.empty())
+					{
+						command = compile + flags + " " + sourcefilelist[i] + " -o " + ObjectFileList[i];
+					}
+					else
+					{
+						command = compile + sourcefilelist[i] + " -o " + ObjectFileList[i];
+					}
+					int result = std::system(command.c_str());
+					if (result != 0)
+					{
+						//return -1;
+						failed = true;
+					}
+					break;
+				}
+			}
+		//auto sourcetimestamp = std::filesystem::last_write_time(sourcefilelist[i]);
+					
+		}
+	}
+
+	if (failed.load())
+	{
+		return -1 ;
+	}*/
+
+	if (Compile() != 0)
+	{
+		return -1;
+	}
+
+	/*if (std::filesystem::exists(output))
+	{
+		auto exetimestamp = std::filesystem::last_write_time(output);
+
+		for (int i = 0 ; i < ObjectFileList.size() ; i++) 
+		{
+			auto objtimestamp = std::filesystem::last_write_time(ObjectFileList[i]);
+
+			if (objtimestamp > exetimestamp)
+			{
+				std::string command;
+				if (!compiler.empty())
+				{
+					command = compiler + " ";
+				}
+				else
+				{
+					command = "clang++ ";
+				}
+				for (int i = 0 ; i < ObjectFileList.size() ; i++)
+				{
+					command += ObjectFileList[i] + " ";
+				}
+						
+				command += "-o " + output;
+				if (!flags.empty())
+				{
+					command += " " + flags;
+				}
+				int result = std::system(command.c_str());
+				if (result == 0)
+				{
+					return 0;
+				}
+
+				return -1;
+			}
+		}
+				
+		return 0;
+
+	
+	}
+
+	else
+	{
+		std::string command;
+		if (!compiler.empty())
+		{
+			command = compiler + " ";
+		}
+		else
+		{
+			command = "clang++ ";
+		}
+
+		for (int i = 0 ; i < ObjectFileList.size() ; i++)
+		{
+			command += ObjectFileList[i] + " " ;
+		}
+
+		command += "-o " + output;
+		if (!flags.empty())
+		{
+			command += " " + flags;
+		}
+		int result = std::system(command.c_str());
+		if (result == 0)
+		{
+			return 0;
+		}
+				
+		return -1;	
+	}*/
+
+	if (Link() != 0)
+	{
+		return -1;
+	}
+
+	return 0;
+
 
 }
 

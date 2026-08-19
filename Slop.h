@@ -32,7 +32,11 @@ class Slop
 		
 		Slop(std::string filename);
 		
-		void CheckDir();		
+		void CheckDir();
+
+		int Compile();
+
+		int Link();	
 		
 		int Build();
 		
