@@ -119,6 +119,7 @@ Slop::Slop()
 	configfile = "";
 	compiler = "";
 	flags = "";
+	checkcalled = false;
 }
 
 Slop::Slop(std::string filename)
@@ -130,6 +131,7 @@ Slop::Slop(std::string filename)
 	configfile = filename;
 	compiler = "";
 	flags = "";
+	checkcalled = false;
 }
 
 void Slop::CheckDir()
@@ -158,6 +160,7 @@ void Slop::CheckDir()
 	}
 	
 	sourcefilelist = Expanded;
+	checkcalled = true;
 }
 
 int Slop::Compile()
@@ -203,10 +206,31 @@ int Slop::Compile()
 				
 		else
 		{
+			auto sourcetimestamp = std::filesystem::last_write_time(sourcefilelist[i]);
+			auto objtimestamp = std::filesystem::last_write_time(ObjectFileList[i]);
 			std::string depfilename = sourcefilelist[i];
 			depfilename.replace(depfilename.find(".cpp") + 1 , 3 ,"d");
 			//DepList = GetDep(depfilename);
 			std::vector<std::string> DepList = GetDep(depfilename);
+			if (sourcetimestamp > objtimestamp)
+			{
+				if (!flags.empty())
+				{
+					command = compile + flags + " " + sourcefilelist[i] + " -o " + ObjectFileList[i];
+				}
+				else
+				{
+					command = compile + sourcefilelist[i] + " -o " + ObjectFileList[i];
+				}
+				int result = std::system(command.c_str());
+				if (result != 0)
+				{
+					//return -1;
+					failed = true;
+				}
+
+				continue;
+			}
 			for (int j = 0 ; j < DepList.size() ; j++)
 			{
 				if (!std::filesystem::exists(DepList[j]))
@@ -214,7 +238,7 @@ int Slop::Compile()
         				continue;
     				}
 				auto deptimestamp = std::filesystem::last_write_time(DepList[j]);
-				auto objtimestamp = std::filesystem::last_write_time(ObjectFileList[i]);
+				
 
 				if (deptimestamp > objtimestamp)
 				{
@@ -250,6 +274,18 @@ int Slop::Compile()
 
 int Slop::Link()
 {
+	if (sourcefilelist.empty())
+	{
+		sourcefilelist = GetSource();
+	}
+	if (!checkcalled)
+	{
+		CheckDir();
+	}
+	if (ObjectFileList.empty())
+	{
+		GetObject();
+	}
 	if (std::filesystem::exists(output))
 	{
 		auto exetimestamp = std::filesystem::last_write_time(output);

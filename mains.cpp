@@ -62,6 +62,14 @@ int main(int argc , char* argv[])
 
 		if (std::string(argv[1]) == "compile")
 		{
+			if (std::filesystem::exists("build.txt"))
+			{
+				SlopBuilder = new Slop("build.txt");
+			}
+			else
+			{
+				SlopBuilder = new Slop();
+			}
 			SlopBuilder = new Slop();
 			if (SlopBuilder->Compile() == 0)
 			{
@@ -76,7 +84,14 @@ int main(int argc , char* argv[])
 
 		if (std::string(argv[1]) == "link")
 		{
-			SlopBuilder = new Slop();
+			if (std::filesystem::exists("build.txt"))
+			{
+				SlopBuilder = new Slop("build.txt");
+			}
+			else
+			{
+				SlopBuilder = new Slop();
+			}
 			if (SlopBuilder->Link() == 0)
 			{
 				std::cout << "\nLinking finished successfully!\n";
