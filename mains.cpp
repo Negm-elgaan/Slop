@@ -70,7 +70,6 @@ int main(int argc , char* argv[])
 			{
 				SlopBuilder = new Slop();
 			}
-			SlopBuilder = new Slop();
 			if (SlopBuilder->Compile() == 0)
 			{
 				std::cout << "\ncompilation finished successfully!\n";
