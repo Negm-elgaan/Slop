@@ -116,11 +116,32 @@ std::vector<std::string> Slop::GetDep(std::string filename)
 
 Slop::Slop()
 {
-	configfile = "";
-	compiler = "";
-	flags = "";
-	checkcalled = false;
+	if (std::filesystem::exists("build.txt"))
+	{
+		configfile = "build.txt";
+		compiler = "";
+		flags = "";
+		checkcalled = false;
+	}
+	else
+	{
+		configfile = "";
+		compiler = "";
+		flags = "";
+		checkcalled = false;
+	}
+	
 }
+
+/*
+Slop::Slop()
+{
+		configfile = "";
+		compiler = "";
+		flags = "";
+		checkcalled = false;	
+}
+
 
 Slop::Slop(std::string filename)
 {
@@ -129,10 +150,10 @@ Slop::Slop(std::string filename)
 	//ObjectFileName.replace(ObjectFileName.find(".cpp") + 1 , 3 , "o"); 
 	//command = "g++ -MMD -MP -c " + sourcefilename + " -o " + ObjectFileName;
 	configfile = filename;
-	compiler = "";
-	flags = "";
-	checkcalled = false;
-}
+		compiler = "";
+		flags = "";
+		checkcalled = false;
+}*/
 
 void Slop::CheckDir()
 {
