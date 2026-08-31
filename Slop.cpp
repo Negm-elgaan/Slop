@@ -141,7 +141,7 @@ Slop::Slop()
 		flags = "";
 		checkcalled = false;	
 }
-
+*/
 
 Slop::Slop(std::string filename)
 {
@@ -153,7 +153,7 @@ Slop::Slop(std::string filename)
 		compiler = "";
 		flags = "";
 		checkcalled = false;
-}*/
+}
 
 void Slop::CheckDir()
 {
