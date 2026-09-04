@@ -2,3 +2,9 @@ source=mains.cpp Slop.cpp
 output=Slop
 compiler=clang++
 flags=-std=c++20 -O2 -fopenmp
+#
+source=Math.cpp
+output=math
+#
+source=Utils.cpp
+output=util

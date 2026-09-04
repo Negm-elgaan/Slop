@@ -8,6 +8,14 @@
 
 class Slop
 {
+	struct List
+	{
+		std::string compiler;
+		std::string flags;
+		std::vector<std::string> sourcefilelist;
+		std::vector<std::string> ObjectFileList;
+		std::string output;
+	};
 	//std::string command;
 	std::string compiler;
 	std::string flags;
@@ -17,13 +25,13 @@ class Slop
 	std::string configfile;
 	std::string output;
 	bool checkcalled;
-	const std::string version = "1.7";
-
+	const std::string version = "2.0";
+	std::vector<List> ListVec;
 	std::vector<std::string> splitstring(std::string line);
 
-	std::vector <std::string> GetSource();
+	void GetSource();
 
-	void GetObject();
+	std::vector <std::string> GetObject(std::vector <std::string> source);
 	
 	std::vector<std::string> GetDep(std::string filename);
 	
@@ -33,7 +41,7 @@ class Slop
 		
 		Slop(std::string filename);
 		
-		void CheckDir();
+		std::vector <std::string> CheckDir(std::vector <std::string> source);
 
 		int Compile();
 
