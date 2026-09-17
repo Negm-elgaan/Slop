@@ -32,7 +32,7 @@ class Slop
 	const std::string version = "2.0";
 	std::vector<List> ListVec;
 	std::vector<std::string> splitstring(std::string line);
-	std::string test;
+	
 	void GetSource();
 
 	std::vector <std::string> GetObject(std::vector <std::string> source);

@@ -548,7 +548,7 @@ int Slop::Upgrade()
 			return -1;
 		}
 
-		result = std::system("echo 'const std::string BUILD_SHA = \"'$(git rev-parse HEAD)'\";' > version.h");
+		result = std::system("printf '#pragma once\\n#include <string>\\ninline const std::string BUILD_SHA = \"'$(git rev-parse HEAD)'\";\\n' > version.h");
 
 		if (result != 0)
 		{
@@ -562,14 +562,14 @@ int Slop::Upgrade()
 			return -1;
 		}
 
-		result = std::system("rm /usr/local/bin/Slop");
+		result = std::system("cp /tmp/Slop/Slop /usr/local/bin/Slop.new");
 
 		if (result != 0)
 		{
 			return -1;
 		}		
 		
-		result = std::system("cp Slop /usr/local/bin/");
+		result = std::system("mv /usr/local/bin/Slop.new /usr/local/bin/");
 		
 		if (result != 0)
 		{
