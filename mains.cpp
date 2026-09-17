@@ -85,6 +85,24 @@ int main(int argc , char* argv[])
 			
 			return -1;
 		}
+
+		if (std::string(argv[1]) == "--upgrade")
+		{
+			int result = SlopBuilder.Upgrade();
+			if (result == 1)
+			{
+				std::cout << "\nUpgraded successfully!\n";
+				return 1;
+			}
+			if (result == 0)
+			{
+				std::cout << "\nAll up to date!\n";
+				return 0;
+			}
+			std::cout << "\nUpgrade failed!\n";
+			
+			return -1;
+		}
 	}
 	
 	if (SlopBuilder.Build() == 0)

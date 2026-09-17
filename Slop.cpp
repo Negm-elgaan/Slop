@@ -504,6 +504,96 @@ int Slop::Run()
 	return 0;
 }
 
+int Slop::Upgrade()
+{
+	const char* command = "git ls-remote https://github.com/Negm-elgaan/Slop.git refs/heads/Multi_Target";
+	FILE* piper = popen(command , "r");
+	
+	if (!piper)
+	{
+		return -1;
+	}
+
+	char Buf[256];
+	std::string Output;
+	while (fgets(Buf , sizeof(Buf) , piper))
+	{
+		Output += Buf;
+	}
+
+	pclose(piper);
+
+	Output = Output.substr(0,40);	
+
+	if (BUILD_SHA != Output)
+	{
+		int result = std::system("git clone --branch Multi_Target https://github.com/Negm-elgaan/Slop.git /tmp/Slop");
+
+		if (result != 0)
+		{
+			return -1;
+		}
+
+		char Buf[PATH_MAX];
+
+		if (getcwd(Buf , sizeof(Buf)) == nullptr)
+		{
+			return -1;
+		}
+
+		std::string Origin_Dir = Buf;
+
+		if (chdir("/tmp/Slop") != 0)
+		{
+			return -1;
+		}
+
+		result = std::system("Slop");
+		
+		if (result != 0)
+		{
+			return -1;
+		}
+
+		result = std::system("rm /usr/local/bin/Slop");
+
+		if (result != 0)
+		{
+			return -1;
+		}		
+		
+		result = std::system("cp Slop /usr/local/bin/");
+		
+		if (result != 0)
+		{
+			return -1;
+		}
+
+		result = std::system("chmod +x /usr/local/bin/Slop");
+		
+		if (result != 0)
+		{
+			return -1;
+		}
+
+		result = std::system("rm -r /tmp/Slop");
+
+		if (result != 0)
+		{
+			return -1;
+		}
+		
+		if (chdir(Origin_Dir.c_str()) != 0)
+		{
+			return -1;
+		}
+		
+		return 1; //update happened
+	}
+	
+	return 0; //no updates found
+}
+
 void Slop::Version()
 {
 	std::cout << version << std::endl;
