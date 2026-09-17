@@ -548,6 +548,13 @@ int Slop::Upgrade()
 			return -1;
 		}
 
+		result = std::system("echo 'const std::string BUILD_SHA = \"'$(git rev-parse HEAD)'\";' > version.h");
+
+		if (result != 0)
+		{
+			return -1;
+		}
+		
 		result = std::system("Slop");
 		
 		if (result != 0)

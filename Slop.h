@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <unistd.h>
 #include <limits.h>
+#include "version.h"
 
 class Slop
 {
@@ -30,7 +31,6 @@ class Slop
 	bool checkcalled;
 	const std::string version = "2.0";
 	std::vector<List> ListVec;
-	const std::string BUILD_SHA = "358216bb26d769880c59c3609f6477137e5b00cb";
 	std::vector<std::string> splitstring(std::string line);
 
 	void GetSource();
