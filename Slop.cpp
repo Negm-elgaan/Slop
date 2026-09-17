@@ -562,14 +562,14 @@ int Slop::Upgrade()
 			return -1;
 		}
 
-		result = std::system("cp /tmp/Slop/Slop /usr/local/bin/Slop.new");
+		result = std::system("cp -f /tmp/Slop/Slop /usr/local/bin/Slop.new");
 
 		if (result != 0)
 		{
 			return -1;
 		}		
 		
-		result = std::system("mv /usr/local/bin/Slop.new /usr/local/bin/");
+		result = std::system("mv -f /usr/local/bin/Slop.new /usr/local/bin/Slop");
 		
 		if (result != 0)
 		{
