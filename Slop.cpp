@@ -506,7 +506,7 @@ int Slop::Run()
 
 int Slop::Upgrade()
 {
-	const char* command = "git ls-remote https://github.com/Negm-elgaan/Slop.git refs/heads/Multi_Target";
+	/*const char* command = "git ls-remote https://github.com/Negm-elgaan/Slop.git refs/heads/Multi_Target";
 	FILE* piper = popen(command , "r");
 	
 	if (!piper)
@@ -596,6 +596,53 @@ int Slop::Upgrade()
 		}
 		
 		return 1; //update happened
+	}
+	
+	return 0; //no updates found*/
+
+	const char* command = "curl -s http://192.168.1.117:8888/version";
+	FILE* piper = popen(command , "r");
+	
+	if (!piper)
+	{
+		return -1;
+	}
+
+	char Buf[256];
+	std::string Output;
+	while (fgets(Buf , sizeof(Buf) , piper))
+	{
+		Output += Buf;
+	}
+
+	pclose(piper);
+
+	Output = Output.substr(0,40);	
+
+	if (BUILD_SHA != Output)
+	{
+		int result = std::system("curl -sLo /tmp/Slop.new http://192.168.1.117:8888/release");
+
+		if (result != 0)
+		{
+			return -1;
+		}
+
+		result = std::system("chmod +x /tmp/Slop.new");
+ 	
+		if (result != 0)
+		{
+			return -1;
+		}
+
+		result = std::system("mv -f /tmp/Slop.new /usr/local/bin/Slop");
+		
+		if (result != 0)
+		{
+			return -1;
+		}
+		
+		return 1;
 	}
 	
 	return 0; //no updates found
