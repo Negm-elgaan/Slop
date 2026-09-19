@@ -600,7 +600,7 @@ int Slop::Upgrade()
 	
 	return 0; //no updates found*/
 
-	const char* command = "curl -s http://192.168.1.117:8888/version";
+	const char* command = "curl -s http://41.232.250.24:8888/version";
 	FILE* piper = popen(command , "r");
 	
 	if (!piper)
@@ -621,7 +621,7 @@ int Slop::Upgrade()
 
 	if (BUILD_SHA != Output)
 	{
-		int result = std::system("curl -sLo /tmp/Slop.new http://192.168.1.117:8888/release");
+		int result = std::system("curl -sLo /tmp/Slop.new http://41.232.250.24:8888/release");
 
 		if (result != 0)
 		{
