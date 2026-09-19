@@ -621,21 +621,29 @@ int Slop::Upgrade()
 
 	if (BUILD_SHA != Output)
 	{
-		int result = std::system("curl -sLo /tmp/Slop.new http://41.232.250.24:8888/release");
+		int result = std::system("cp -f /usr/local/bin/Slop /usr/local/bin/Old_Slop"); // copy first before overwriting if copy fails return so old slop isn't deleted
 
 		if (result != 0)
 		{
 			return -1;
 		}
 
-		result = std::system("chmod +x /tmp/Slop.new");
+		result = std::system("curl -sLo /tmp/Slop http://41.232.250.24:8888/release");
+
+		if (result != 0)
+		{
+			return -1;
+		}
+
+		result = std::system("chmod +x /tmp/Slop");
  	
 		if (result != 0)
 		{
 			return -1;
 		}
 
-		result = std::system("mv -f /tmp/Slop.new /usr/local/bin/Slop");
+		
+		result = std::system("mv -f /tmp/Slop /usr/local/bin/Slop");
 		
 		if (result != 0)
 		{
