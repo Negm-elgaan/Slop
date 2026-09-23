@@ -628,7 +628,7 @@ int Slop::Upgrade()
 			return -1;
 		}
 
-		result = std::system("curl -sLo /tmp/Slop http://41.232.250.24:8888/release");
+		result = std::system("curl -sLo /tmp/Slop http://197.42.187.73:8888/release");
 
 		if (result != 0)
 		{
