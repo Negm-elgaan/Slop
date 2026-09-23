@@ -16,6 +16,9 @@ class Slop
 	{
 		std::string compiler;
 		std::string flags;
+		std::string compiler_flags;
+		std::string linker_flags;
+		std::string platform;
 		std::vector<std::string> sourcefilelist;
 		std::vector<std::string> ObjectFileList;
 		std::string output;
