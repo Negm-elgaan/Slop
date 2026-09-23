@@ -600,7 +600,7 @@ int Slop::Upgrade()
 	
 	return 0; //no updates found*/
 
-	const char* command = "curl -s http://41.232.250.24:8888/version";
+	const char* command = "curl -s http://197.42.187.73:8888/version";
 	FILE* piper = popen(command , "r");
 	
 	if (!piper)
