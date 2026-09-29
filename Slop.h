@@ -21,6 +21,7 @@ class Slop
 		std::string platform;
 		std::vector<std::string> sourcefilelist;
 		std::vector<std::string> ObjectFileList;
+		std::string build_command;
 		std::string output;
 	};
 	//std::string command;
