@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <limits.h>
 #include "version.h"
+#include "Node.hpp"
 
 class Slop
 {
