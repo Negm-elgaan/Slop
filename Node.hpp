@@ -13,6 +13,7 @@ struct Node
 	std::vector<std::string> ObjectFileList;
 	std::string build_command;
 	std::string output;
+        Node* prev;
 	Node** dependencies;
 	size_t dep_size;
 };
