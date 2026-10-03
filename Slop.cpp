@@ -619,11 +619,6 @@ int Slop::Upgrade()
 
 	Output = Output.substr(0,40);	
 
-	std::cout << "BUILD_SHA = [" << BUILD_SHA << "]\n";
-std::cout << "SERVER_SHA = [" << Output << "]\n";
-std::cout << "BUILD_LEN = " << BUILD_SHA.size() << "\n";
-std::cout << "SERVER_LEN = " << Output.size() << "\n";
-
 	if (BUILD_SHA != Output)
 	{
 		int result = std::system("cp -f /usr/local/bin/Slop /usr/local/bin/Old_Slop"); // copy first before overwriting if copy fails return so old slop isn't deleted
