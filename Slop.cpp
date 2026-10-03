@@ -600,7 +600,7 @@ int Slop::Upgrade()
 	
 	return 0; //no updates found*/
 
-	const char* command = "curl -s http://197.42.187.73:8888/version";
+	const char* command = "curl -s http://41.37.112.94:8888/version";
 	FILE* piper = popen(command , "r");
 	
 	if (!piper)
@@ -619,6 +619,11 @@ int Slop::Upgrade()
 
 	Output = Output.substr(0,40);	
 
+	std::cout << "BUILD_SHA = [" << BUILD_SHA << "]\n";
+std::cout << "SERVER_SHA = [" << Output << "]\n";
+std::cout << "BUILD_LEN = " << BUILD_SHA.size() << "\n";
+std::cout << "SERVER_LEN = " << Output.size() << "\n";
+
 	if (BUILD_SHA != Output)
 	{
 		int result = std::system("cp -f /usr/local/bin/Slop /usr/local/bin/Old_Slop"); // copy first before overwriting if copy fails return so old slop isn't deleted
@@ -628,7 +633,7 @@ int Slop::Upgrade()
 			return -1;
 		}
 
-		result = std::system("curl -sLo /tmp/Slop http://197.42.187.73:8888/release");
+		result = std::system("curl -sLo /tmp/Slop http://41.37.112.94:8888/release");
 
 		if (result != 0)
 		{
