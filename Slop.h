@@ -1,7 +1,5 @@
 #pragma once
 #include <iostream>
-#include <filesystem>
-#include <vector>
 #include <fstream>
 #include <sstream>
 #include <atomic>
@@ -9,7 +7,7 @@
 #include <unistd.h>
 #include <limits.h>
 #include "version.h"
-#include "Node.hpp"
+#include "Edge.hpp"
 
 class Slop
 {

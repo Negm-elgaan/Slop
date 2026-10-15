@@ -1,21 +1,14 @@
 #ifndef NODE_HPP
 #define NODE_HPP
 
+#include <filesystem>
+
 struct Node
 {
 	std::string name;
-	std::string compiler;
-	std::string flags;
-	std::string compiler_flags;
-	std::string linker_flags;
-	std::string platform;
-	std::vector<std::string> sourcefilelist;
-	std::vector<std::string> ObjectFileList;
-	std::string build_command;
-	std::string output;
-        Node* prev;
-	Node** dependencies;
-	size_t dep_size;
+	std::string path;
+	bool exist;
+	std::filesystem::file_time_type last_write_time;
 };
 
 #endif
