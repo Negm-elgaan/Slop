@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <unistd.h>
 #include <limits.h>
+#include "clsHashTable.h"
 #include "version.h"
 #include "Edge.hpp"
 
@@ -35,7 +36,8 @@ class Slop
 	const std::string version = "2.0";
 	std::vector<List> ListVec;
 	std::vector<std::string> splitstring(std::string line);
-	
+	clsHashTable <std::filesystem::path , Node*> Registry_Table;	
+
 	void GetSource();
 
 	std::vector <std::string> GetObject(std::vector <std::string> source);
