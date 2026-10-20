@@ -117,6 +117,13 @@ void Slop::GetSource()
 		line = line.substr(newpos + 1);
 		line = line.substr(line.find("\n"));
 	}
+	for (int i = 0 ; i < ListVec.size() ; i++)
+	{
+		if (ListVec[i].output[ListVec[i].output.size() - 2] == '.' && ListVec[i].output[ListVec[i].output.size() - 1] == 'a')
+		{
+			ListVec[i].is_static_lib = true;
+		}
+	}
 }
 
 std::vector <std::string> Slop::GetObject(std::vector <std::string> source)
@@ -255,6 +262,16 @@ int Slop::Compile()
 					//return -1;
 					failed = true;
 				}
+				/*if (list.is_static_lib)
+				{
+					command = "ar rcs " +  list.output + " " + list.sourcefilelist[i];
+					int result = std::system(command.c_str());
+					if (result != 0)
+					{
+						//return -1;
+						failed = true;
+					}
+				}*/
 			}
 				
 			else
@@ -281,7 +298,16 @@ int Slop::Compile()
 						//return -1;
 						failed = true;
 					}
-
+					/*if (list.is_static_lib)
+					{
+						command = "ar rcs " +  list.output + " " + list.sourcefilelist[i];
+						int result = std::system(command.c_str());
+						if (result != 0)
+						{
+							//return -1;
+							failed = true;
+						}
+					}*/
 					continue;
 				}
 				for (int j = 0 ; j < DepList.size() ; j++)
@@ -309,6 +335,16 @@ int Slop::Compile()
 							//return -1;
 							failed = true;
 						}
+						/*if (list.is_static_lib)
+						{
+							command = "ar rcs " +  list.output + " " + list.sourcefilelist[i];
+							int result = std::system(command.c_str());
+							if (result != 0)
+							{
+							//return -1;
+							failed = true;
+							}
+						}*/
 						break;
 					}
 				}
