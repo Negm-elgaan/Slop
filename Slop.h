@@ -21,8 +21,8 @@ class Slop
 		std::string platform;
 		std::vector <std::string> sourcefilelist;
 		std::vector <std::string> ObjectFileList;
-		bool is_static_lib;
-		bool is_shared_lib;
+		bool is_static_lib = false;
+		bool is_shared_lib = false;
 		std::string build_command;
 		std::string output;
 	};

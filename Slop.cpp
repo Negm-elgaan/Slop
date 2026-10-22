@@ -226,6 +226,7 @@ int Slop::Compile()
 	GetSource();
 	for (List& list : ListVec)
 	{
+		//size_t expected = list.ObjectFileList.size();
 		list.sourcefilelist = CheckDir(list.sourcefilelist);
 		list.ObjectFileList = GetObject(list.sourcefilelist);
 		std::string compile;
@@ -238,6 +239,7 @@ int Slop::Compile()
 			compile = "clang++ -MMD -MP -c ";
 		}
 		std::atomic<bool> failed(false);
+		std::atomic<bool> object_changed(false);
 		#pragma omp parallel for schedule(dynamic)
 		for (int i = 0 ; i < list.sourcefilelist.size(); i++)
 		{
@@ -262,16 +264,8 @@ int Slop::Compile()
 					//return -1;
 					failed = true;
 				}
-				/*if (list.is_static_lib)
-				{
-					command = "ar rcs " +  list.output + " " + list.sourcefilelist[i];
-					int result = std::system(command.c_str());
-					if (result != 0)
-					{
-						//return -1;
-						failed = true;
-					}
-				}*/
+				object_changed = true;
+			
 			}
 				
 			else
@@ -308,7 +302,9 @@ int Slop::Compile()
 							failed = true;
 						}
 					}*/
+					object_changed = true;
 					continue;
+					
 				}
 				for (int j = 0 ; j < DepList.size() ; j++)
 				{
@@ -345,6 +341,7 @@ int Slop::Compile()
 							failed = true;
 							}
 						}*/
+						object_changed = true;
 						break;
 					}
 				}
@@ -353,10 +350,28 @@ int Slop::Compile()
 			}
 		}
 
+				
 		if (failed.load())
 		{
 			return -1 ;
 		}
+		
+		//size_t actual = list.ObjectFileList.size();
+		if (list.is_static_lib && (object_changed  || !std::filesystem::exists(list.output)))
+				{
+					std::string archive_command;
+					archive_command = "ar rcs " +  list.output + " ";
+					for (std::string& s : list.ObjectFileList)
+					{
+						archive_command += s + " ";
+					}
+					int result = std::system(archive_command.c_str());
+					if (result != 0)
+					{
+						return -1;
+					}
+					object_changed = false;
+				}
 
 		}
 	
@@ -386,6 +401,8 @@ int Slop::Link()
 	}
 	for (List& list : ListVec)
 	{
+		if (!list.is_static_lib)
+		{
 		if (std::filesystem::exists(list.output))
 		{
 			auto exetimestamp = std::filesystem::last_write_time(list.output);
@@ -459,6 +476,7 @@ int Slop::Link()
 				
 			//return -1;	
 		}
+		}
 	}
 	return 0;
 }
@@ -529,11 +547,14 @@ int Slop::Run()
 	}
 	for (List& list : ListVec)
 	{
-		std::string command = "./" + list.output;
-		int result = std::system(command.c_str());
-		if (result != 0)
-		{
-			return -1;
+		if (!list.is_static_lib)
+		{			
+			std::string command = "./" + list.output;
+			int result = std::system(command.c_str());
+			if (result != 0)
+			{
+				return -1;
+			}
 		}
 	}
 	
