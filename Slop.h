@@ -18,7 +18,9 @@ class Slop
 		std::string flags;
 		std::string compiler_flags;
 		std::string linker_flags;
-		std::string platform;
+		std::string host_platform;
+		std::string target_platform;
+		std::string architecture;
 		std::vector <std::string> sourcefilelist;
 		std::vector <std::string> ObjectFileList;
 		bool is_static_lib = false;
