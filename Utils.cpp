@@ -6,4 +6,6 @@ void PrintMessage()
     std::cout << "Utility function\n";
 }
 
-int main() { return 0; }
+int main() { 
+PrintMessage();
+return 0; }

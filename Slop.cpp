@@ -561,6 +561,14 @@ int Slop::Run()
 	return 0;
 }
 
+void Slop::Set_Config(std::string filename)
+{
+	configfile = filename;
+	compiler = "";
+	flags = "";
+	checkcalled = false;
+}
+
 int Slop::Upgrade()
 {
 	/*const char* command = "git ls-remote https://github.com/Negm-elgaan/Slop.git refs/heads/Multi_Target";

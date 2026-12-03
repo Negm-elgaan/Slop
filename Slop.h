@@ -66,6 +66,8 @@ class Slop
 		
 		int Run();
 
+		void Set_Config(std::string filename);
+
 		int Upgrade();		
 		
 		void Version();

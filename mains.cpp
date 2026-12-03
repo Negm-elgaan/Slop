@@ -103,6 +103,20 @@ int main(int argc , char* argv[])
 			
 			return -1;
 		}
+
+		if (std::string(argv[1]) == "build")
+		{
+			if (argc > 2)
+			{
+				SlopBuilder.Set_Config(std::string(argv[2]));
+			}
+
+			else
+			{
+				std::cout << "Error missing argument filename to build from! \n";
+				return -1;
+			}
+		}
 	}
 	
 	if (SlopBuilder.Build() == 0)
