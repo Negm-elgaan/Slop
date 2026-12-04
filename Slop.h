@@ -24,6 +24,7 @@ class Slop
 		std::vector <std::string> sourcefilelist;
 		std::vector <std::string> ObjectFileList;
 		std::vector <std::string> Extensions;
+		std::vector <std::string> Dependencies;
 		bool is_static_lib = false;
 		bool is_shared_lib = false;
 		std::string build_command;
