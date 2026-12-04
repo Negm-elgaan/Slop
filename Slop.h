@@ -45,7 +45,7 @@ class Slop
 
 	void GetSource();
 
-	std::vector <std::string> GetObject(std::vector <std::string> source);
+	std::vector <std::string> GetObject(std::vector <std::string> source , std::vector <std::string> extensions = {});
 	
 	std::vector<std::string> GetDep(std::string filename);
 	

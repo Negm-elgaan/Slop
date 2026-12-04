@@ -126,14 +126,37 @@ void Slop::GetSource()
 	}
 }
 
-std::vector <std::string> Slop::GetObject(std::vector <std::string> source)
+std::vector <std::string> Slop::GetObject(std::vector <std::string> source , std::vector <std::string> extensions = {})
 {
 	std::vector <std::string> Object;
 	Object.resize(source.size());
-	for (int i = 0 ; i < source.size() ; i++)
+
+	if (extensions.empty())
 	{
-		Object[i] = source[i];
-		Object[i].replace(Object[i].find(".cpp") + 1 , 3 ,"o");
+		for (int i = 0 ; i < source.size() ; i++)
+		{
+			Object[i] = source[i];
+			Object[i].replace(Object[i].find(".cpp") + 1 , 3 ,"o");
+		}
+	}
+
+	else
+	{
+		for (int i = 0 ; i < source.size() ; i++)
+		{
+			Object[i] = source[i];
+			std::filesystem::path p(Object[i]);
+			for (int j = 0 ; j < extensions.size() ; j++)
+			{
+				if (extensions[j] == p.extension().string())
+				{		
+					Object[i].replace(Object[i].find(p.extension().string()), 1  ,"_"); // replaces . with _
+					Object[i] += ".o"; // then adds .o so main.c becomes main_c.o and main.cpp becomes main_cpp.o prevents colloisons!
+					break;
+				}
+			}
+			
+		}
 	}
 	
 	return Object;
