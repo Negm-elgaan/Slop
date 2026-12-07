@@ -56,7 +56,7 @@ class Slop
 		
 		Slop(std::string filename);
 		
-		std::vector <std::string> CheckDir(std::vector <std::string> source);
+		std::vector <std::string> CheckDir(std::vector <std::string> source , std::vector <std::string> extensions = {});
 
 		int Compile();
 

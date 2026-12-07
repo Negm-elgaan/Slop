@@ -126,7 +126,7 @@ void Slop::GetSource()
 	}
 }
 
-std::vector <std::string> Slop::GetObject(std::vector <std::string> source , std::vector <std::string> extensions = {})
+std::vector <std::string> Slop::GetObject(std::vector <std::string> source , std::vector <std::string> extensions)
 {
 	std::vector <std::string> Object;
 	Object.resize(source.size());
@@ -214,9 +214,11 @@ Slop::Slop(std::string filename)
 		checkcalled = false;
 }
 
-std::vector <std::string> Slop::CheckDir(std::vector <std::string> source)
+std::vector <std::string> Slop::CheckDir(std::vector <std::string> source , std::vector <std::string> extensions)
 {
 	std::vector <std::string> Expanded;
+	if (extensions.empty())
+	{
 	for (int i = 0 ; i < source.size(); i++)
 	{
 		std::filesystem::path my_path(source[i]);
@@ -238,6 +240,31 @@ std::vector <std::string> Slop::CheckDir(std::vector <std::string> source)
 			Expanded.push_back(source[i]);
 		}
 	}
+	}
+	else
+	{
+		for (int i = 0 ; i < source.size(); i++)
+		{
+			std::filesystem::path my_path(source[i]);
+			if (std::filesystem::is_directory(my_path))
+			{
+				for (const auto& entry : std::filesystem::recursive_directory_iterator(my_path))
+				{
+					if (entry.is_regular_file())
+					{
+						for (std::string ext : extensions)
+						{
+							if (entry.path().extension() == ext)
+							{
+								Expanded.push_back(std::filesystem::relative(entry.path()).string());
+								break;
+							}
+						}
+					}
+				}
+			}
+		}
+	}
 	
 	source = Expanded;
 	checkcalled = true;
@@ -250,8 +277,8 @@ int Slop::Compile()
 	for (List& list : ListVec)
 	{
 		//size_t expected = list.ObjectFileList.size();
-		list.sourcefilelist = CheckDir(list.sourcefilelist);
-		list.ObjectFileList = GetObject(list.sourcefilelist , list.extensions);
+		list.sourcefilelist = CheckDir(list.sourcefilelist , list.Extensions);
+		list.ObjectFileList = GetObject(list.sourcefilelist , list.Extensions);
 		std::string compile;
 		if (!list.compiler.empty())
 		{
@@ -419,14 +446,14 @@ int Slop::Link()
 	{
 		for (List& list : ListVec)
 		{
-			list.sourcefilelist = CheckDir(list.sourcefilelist);
+			list.sourcefilelist = CheckDir(list.sourcefilelist , list.Extensions);
 		}
 	}
 	for (List& list : ListVec)
 	{
 		if (list.ObjectFileList.empty())
 		{
-			list.ObjectFileList = GetObject(list.sourcefilelist , list.extensions);
+			list.ObjectFileList = GetObject(list.sourcefilelist , list.Extensions);
 		}
 	}
 	for (List& list : ListVec)
