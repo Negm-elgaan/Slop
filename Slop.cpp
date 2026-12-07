@@ -89,6 +89,12 @@ void Slop::GetSource()
 				mylist.compiler = line.substr(pos + 9);
 				mylist.compiler = mylist.compiler.substr(0 , mylist.compiler.find("\n"));
 			}
+pos = line.find("extensions=");
+  if (pos != std::string::npos)
+   {
+      std::string special_line = line.substr(pos + 11 , line.find("output=") - (pos + 11));
+mylist.Extensions = split(special_line);
+}
 			line  = line.substr(0 , line.find("output=") - 1);
 			line = line.substr(line.find("source=") + 7);
 			mylist.sourcefilelist = splitstring(line);
