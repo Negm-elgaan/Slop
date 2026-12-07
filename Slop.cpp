@@ -251,7 +251,7 @@ int Slop::Compile()
 	{
 		//size_t expected = list.ObjectFileList.size();
 		list.sourcefilelist = CheckDir(list.sourcefilelist);
-		list.ObjectFileList = GetObject(list.sourcefilelist);
+		list.ObjectFileList = GetObject(list.sourcefilelist , list.extensions);
 		std::string compile;
 		if (!list.compiler.empty())
 		{
@@ -296,7 +296,14 @@ int Slop::Compile()
 				auto sourcetimestamp = std::filesystem::last_write_time(list.sourcefilelist[i]);
 				auto objtimestamp = std::filesystem::last_write_time(list.ObjectFileList[i]);
 				std::string depfilename = list.sourcefilelist[i];
-				depfilename.replace(depfilename.find(".cpp") + 1 , 3 ,"d");
+				if (depfilename.find(".cpp") != std::string::npos)
+				{
+					depfilename.replace(depfilename.find(".cpp") + 1 , 3 ,"d");
+				}
+				else if (depfilename.find(".c") != std::string::npos)
+				{
+					depfilename.replace(depfilename.find(".c") + 1 , 1 , "d");
+				}
 				//DepList = GetDep(depfilename);
 				std::vector<std::string> DepList = GetDep(depfilename);
 				if (sourcetimestamp > objtimestamp)
@@ -419,7 +426,7 @@ int Slop::Link()
 	{
 		if (list.ObjectFileList.empty())
 		{
-			list.ObjectFileList = GetObject(list.sourcefilelist);
+			list.ObjectFileList = GetObject(list.sourcefilelist , list.extensions);
 		}
 	}
 	for (List& list : ListVec)
