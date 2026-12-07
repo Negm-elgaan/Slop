@@ -263,6 +263,10 @@ std::vector <std::string> Slop::CheckDir(std::vector <std::string> source , std:
 					}
 				}
 			}
+			else
+			{
+				Expanded.push_back(source[i]):
+			}
 		}
 	}
 	
