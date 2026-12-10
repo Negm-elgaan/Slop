@@ -4,11 +4,16 @@
 #include <sstream>
 #include <atomic>
 #include <cstdio>
-#include <unistd.h>
 #include <limits.h>
 #include "clsHashTable.h"
 #include "version.h"
 #include "Edge.hpp"
+
+#if defined(_WIN32) || defined(_WIN64)
+    #define popen _popen
+#else
+	#include <unistd.h>
+#endif
 
 class Slop
 {
@@ -29,6 +34,7 @@ class Slop
 		bool is_shared_lib = false;
 		std::string build_command;
 		std::string Node_Build_Command;
+		std::string build_flags;
 		std::string output;
 	};
 	//std::string command;
