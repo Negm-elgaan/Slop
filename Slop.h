@@ -5,6 +5,8 @@
 #include <atomic>
 #include <cstdio>
 #include <limits.h>
+#include <algorithm>
+#include <cctype>
 #include "clsHashTable.h"
 #include "version.h"
 #include "Edge.hpp"

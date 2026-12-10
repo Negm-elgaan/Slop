@@ -189,9 +189,27 @@ std::vector<std::string> Slop::GetDep(std::string filename)
 	{
 		return {};
 	}
-	
+
 	line = line.substr(pos + 2);
-	line = line.substr(0 , line.find("\n"));
+	
+	pos = 0;
+
+	while ((pos = line.find("\\\r\n" , pos)) != std::string::npos)
+	{
+		line.replace(pos , 3 , " ");
+		pos += 1;
+	}
+
+	pos = 0;
+
+	while ((pos = line.find("\\\n" , pos)) != std::string::npos)
+	{
+		line.replace(pos , 2 , " ");
+		pos += 1;
+	}
+
+	std::replace_if(line.begin() , line.end() , [](unsigned char c) { return std::isspace(c); }  , ' ');
+
 	return splitstring(line);
 }
 
@@ -348,7 +366,30 @@ int Slop::Compile()
 					depfilename.replace(depfilename.find(".c") + 1 , 1 , "d");
 				}
 				//DepList = GetDep(depfilename);
+
 				std::vector<std::string> DepList = GetDep(depfilename);
+				if (DepList.empty())
+				{
+					if (!list.flags.empty())
+					{
+						command = compile +list.flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
+					}
+					else
+					{
+						command = compile + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
+					}
+					int result = std::system(command.c_str());
+					if (result != 0)
+					{
+						//return -1;
+						failed = true;
+					}
+					else
+					{
+						object_changed = true;
+					}
+continue;
+				}
 				if (sourcetimestamp > objtimestamp)
 				{
 					if (!list.flags.empty())
