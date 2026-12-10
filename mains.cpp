@@ -10,11 +10,51 @@ int main(int argc , char* argv[])
 	{
 		if (std::string(argv[1]) == "clean")
 		{
-			
-			if (SlopBuilder.Clean() == 0)
+			if (argc > 2)
 			{
+				if (std::string(argv[2]) == "dep")
+				{
+					if (SlopBuilder.Clean("dep") == 0)
+					{
+	
+						return 0;
+					}
+				}
+
+				else if (std::string(argv[2]) == "obj")
+				{
+					if (SlopBuilder.Clean("obj") == 0)
+					{
+	
+						return 0;
+					}
+				}
+
+				else if (std::string(argv[2]) == "output")
+				{
+					if (SlopBuilder.Clean("output") == 0)
+					{
+	
+						return 0;
+					}
+				}
+
+				else
+				{
+					std::cout << "Wrong Argument!\n";
+					std::cout << "\nbuild failed!\n";
 				
-				return 0;
+					return -1;
+				}
+			}
+
+			else
+			{
+				if (SlopBuilder.Clean() == 0)
+				{
+	
+					return 0;
+				}
 			}
 			
 			return -1;
@@ -114,6 +154,8 @@ int main(int argc , char* argv[])
 			else
 			{
 				std::cout << "Error missing argument filename to build from! \n";
+				std::cout << "\nbuild failed!\n";
+				
 				return -1;
 			}
 		}

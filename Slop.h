@@ -28,6 +28,7 @@ class Slop
 		bool is_static_lib = false;
 		bool is_shared_lib = false;
 		std::string build_command;
+		std::string Node_Build_Command;
 		std::string output;
 	};
 	//std::string command;
@@ -64,7 +65,7 @@ class Slop
 		
 		int Build();
 		
-		int Clean();
+		int Clean(std::string what = "");
 		
 		int Run();
 

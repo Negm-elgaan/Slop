@@ -93,7 +93,7 @@ pos = line.find("extensions=");
   if (pos != std::string::npos)
    {
       std::string special_line = line.substr(pos + 11 , line.find("source=") - (pos + 11));
-mylist.Extensions = split(special_line);
+mylist.Extensions = splitstring(special_line);
 }
 			line  = line.substr(0 , line.find("output=") - 1);
 			line = line.substr(line.find("source=") + 7);
@@ -120,7 +120,7 @@ pos = smallline.find("extensions=");
   if (pos != std::string::npos)
    {
       std::string special_line = smallline.substr(pos + 11 , smallline.find("source=") - (pos + 11));
-mylist.Extensions = split(special_line);
+mylist.Extensions = splitstring(special_line);
 }
 		smallline  = smallline.substr(0 , smallline.find("output=") - 1);
 		smallline = smallline.substr(smallline.find("source=") + 7);
@@ -572,7 +572,7 @@ int Slop::Build()
 
 }
 
-int Slop::Clean()
+int Slop::Clean(std::string what)
 {
 	if (ListVec.empty())
 	{
@@ -584,30 +584,86 @@ int Slop::Clean()
 			GetSource();
 		}*/
 
-		for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::current_path()))
+		if (what.empty())
 		{
-			if (entry.is_regular_file())
+			for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::current_path()))
 			{
-				if (entry.path().extension() == ".d" || entry.path().extension() == ".o")
+				if (entry.is_regular_file())
 				{
-					try
+					if (entry.path().extension() == ".d" || entry.path().extension() == ".o")
 					{
-						std::filesystem::remove(std::filesystem::relative(entry.path()).string());
+						try
+						{
+							std::filesystem::remove(std::filesystem::relative(entry.path()).string());
 						
-					}
-					catch (const std::filesystem::filesystem_error& e)
-					{
-						std::cerr << "Error: " << e.what() << "\n";
-						return -1;
+						}
+						catch (const std::filesystem::filesystem_error& e)
+						{
+							std::cerr << "Error: " << e.what() << "\n";
+							return -1;
+						}
 					}
 				}
 			}
-		}
+			for (List& list : ListVec)
+			{
+				std::filesystem::remove(list.output);
+			}
+	}
+	
+	else if (what == "dep")
+	{
+		for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::current_path()))
+			{
+				if (entry.is_regular_file())
+				{
+					if (entry.path().extension() == ".d")
+					{
+						try
+						{
+							std::filesystem::remove(std::filesystem::relative(entry.path()).string());
+						
+						}
+						catch (const std::filesystem::filesystem_error& e)
+						{
+							std::cerr << "Error: " << e.what() << "\n";
+							return -1;
+						}
+					}
+				}
+			}
+	}
+
+	else if (what == "obj")
+	{
+		for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::current_path()))
+			{
+				if (entry.is_regular_file())
+				{
+					if (entry.path().extension() == ".o")
+					{
+						try
+						{
+							std::filesystem::remove(std::filesystem::relative(entry.path()).string());
+						
+						}
+						catch (const std::filesystem::filesystem_error& e)
+						{
+							std::cerr << "Error: " << e.what() << "\n";
+							return -1;
+						}
+					}
+				}
+			}
+	}
+	
+	else
+	{
 		for (List& list : ListVec)
 		{
 			std::filesystem::remove(list.output);
 		}
-	
+	}
 	return 0;
 }
 
