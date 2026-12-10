@@ -2,6 +2,10 @@
 
 std::vector<std::string> Slop::splitstring(std::string line)
 {
+while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front())))
+{
+line.erase(0,1);
+}
 	std::vector <std::string> vstring;
 		
 	int vecindex = 0;
