@@ -360,17 +360,21 @@ int Slop::Compile()
 			{
 				auto sourcetimestamp = std::filesystem::last_write_time(list.sourcefilelist[i]);
 				auto objtimestamp = std::filesystem::last_write_time(list.ObjectFileList[i]);
-				std::string depfilename = list.sourcefilelist[i];
-				if (depfilename.find(".cpp") != std::string::npos)
+				//std::string depfilename = list.sourcefilelist[i];
+std::string depfilename = list.ObjectFileList[i];
+			/*	if (depfilename.find(".cpp") != std::string::npos)
 				{
 					depfilename.replace(depfilename.find(".cpp") + 1 , 3 ,"d");
 				}
 				else if (depfilename.find(".c") != std::string::npos)
 				{
 					depfilename.replace(depfilename.find(".c") + 1 , 1 , "d");
-				}
+				}*/
 				//DepList = GetDep(depfilename);
-
+if (depfilename.rfind(".o") != std::string::npos)
+				{
+depfilename.replace(depfilename.rfind(".o") + 1 , 1 ,"d");
+}
 				std::vector<std::string> DepList = GetDep(depfilename);
 				if (DepList.empty())
 				{
