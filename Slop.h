@@ -12,9 +12,14 @@
 #include "Edge.hpp"
 
 #if defined(_WIN32) || defined(_WIN64)
-    #define popen _popen
-#else
+	#define popen _popen
+	#define exe "SLOP_WINDOWS"
+#elif defined(__linux__)
 	#include <unistd.h>
+	#define exe "SLOP_LINUX"
+#elif defined(__freebsd__)
+	#include <unistd.h>
+	#define exe "SLOP_FREEBSD"
 #endif
 
 class Slop
