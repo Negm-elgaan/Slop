@@ -776,12 +776,22 @@ int Slop::Run()
 	{
 		if (!list.is_static_lib)
 		{			
+
+#if defined(_WIN32) || defined(_WIN64)
+   std::string command = list.output;
+   int result = std::system(command.c_str());
+			if (result != 0)
+			{
+				return -1;
+			}
+#else
 			std::string command = "./" + list.output;
 			int result = std::system(command.c_str());
 			if (result != 0)
 			{
 				return -1;
 			}
+ #endif
 		}
 	}
 	
