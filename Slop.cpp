@@ -205,7 +205,21 @@ std::vector<std::string> Slop::GetDep(std::string filename)
 	{
 		return {};
 	}
-
+while (pos != std::string::npos && pos + 1 < line.size())
+{
+ if (line[pos + 1] == '\\' || line[pos + 1] == '\/')
+ {
+     pos = line.find(":" , pos + 1);
+  }
+else 
+{
+ break;
+}
+}
+if (pos == std::string::npos)
+	{
+		return {};
+	}
 	line = line.substr(pos + 2);
 	
 	pos = 0;
