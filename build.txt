@@ -1,5 +1,5 @@
 source=mains.cpp Slop.cpp
-output=SLOP_FREEBSD
+output=SLOP_FREEBSD_NEW
 compiler=clang++
 flags=-std=c++20 -O2 -fopenmp
 #
