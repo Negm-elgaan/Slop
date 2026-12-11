@@ -93,6 +93,12 @@ void Slop::GetSource()
 				mylist.compiler = line.substr(pos + 9);
 				mylist.compiler = mylist.compiler.substr(0 , mylist.compiler.find("\n"));
 			}
+   pos = line.find("build_command=");
+   if (pos != std::string::npos)
+			{
+				mylist.build_command = line.substr(pos + 14);
+   mylist.build_command = mylist.build_command.substr(0 , mylist.build_command.find("\n"));
+   }
 pos = line.find("extensions=");
   if (pos != std::string::npos)
    {
@@ -120,6 +126,12 @@ mylist.Extensions = splitstring(special_line);
 			mylist.compiler = smallline.substr(pos + 9);
 			mylist.compiler = mylist.compiler.substr(0 , mylist.compiler.find("\n"));
 		}
+  pos = smallline.find("build_command=");
+ if (pos != std::string::npos)
+			{
+				mylist.build_command = smallline.substr(pos + 14);
+   mylist.build_command = mylist.build_command.substr(0 , mylist.build_command.find("\n"));
+   }
 pos = smallline.find("extensions=");
   if (pos != std::string::npos)
    {
@@ -315,6 +327,17 @@ int Slop::Compile()
 	for (List& list : ListVec)
 	{
 		//size_t expected = list.ObjectFileList.size();
+  if (!list.build_command.empty())
+  {
+      int r = std::system(list.build_command.c_str());
+      if (r != 0)
+      {
+          std::cout << "compile failed!\n";
+          return -1;
+      }
+   
+      continue;
+  }
 		list.sourcefilelist = CheckDir(list.sourcefilelist , list.Extensions);
 		list.ObjectFileList = GetObject(list.sourcefilelist , list.Extensions);
 		std::string compile;
@@ -511,11 +534,19 @@ int Slop::Link()
 	{
 		for (List& list : ListVec)
 		{
+   if (!list.build_command.empty())
+   {
+       continue;
+   }
 			list.sourcefilelist = CheckDir(list.sourcefilelist , list.Extensions);
 		}
 	}
 	for (List& list : ListVec)
 	{
+  if (!list.build_command.empty())
+   {
+       continue;
+   }
 		if (list.ObjectFileList.empty())
 		{
 			list.ObjectFileList = GetObject(list.sourcefilelist , list.Extensions);
@@ -523,6 +554,10 @@ int Slop::Link()
 	}
 	for (List& list : ListVec)
 	{
+  if (!list.build_command.empty())
+   {
+       continue;
+   }
 		if (!list.is_static_lib)
 		{
 		if (std::filesystem::exists(list.output))
