@@ -1,0 +1,14 @@
+mkdir -p /tmp/gotest/cmd/svc && cd /tmp/gotest
+cat > cmd/svc/main.go <<'EOF'
+package main
+func main(){ println("hi") }
+EOF
+cat > go.mod <<'EOF'
+module gotest
+go 1.21
+EOF
+cat > build.txt <<'EOF'
+build_command=go build -o svc ./cmd/svc
+output=svc
+EOF
+slop && ./svc
