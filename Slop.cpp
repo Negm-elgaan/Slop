@@ -902,7 +902,7 @@ int Slop::Upgrade()
 	
 	return 0; //no updates found*/
 
-	const char* command = "curl -s http://41.37.112.94:8888/version";
+	const char* command = "curl -s --connect-timeout 15 --max-time 0 --speed-time 20 --speed-limit 1 http://41.37.112.94:8888/version";
 	FILE* piper = popen(command , "r");
 	
 	if (!piper)
