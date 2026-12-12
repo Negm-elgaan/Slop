@@ -40,6 +40,7 @@ class Slop
 		bool is_static_lib = false;
 		bool is_shared_lib = false;
 		std::string build_command;
+		std::string gen_command; //future
 		std::string Node_Build_Command;
 		std::string build_flags;
 		std::string output;
