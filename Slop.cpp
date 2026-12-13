@@ -1,6 +1,6 @@
 #include "Slop.h"
 
-std::vector<std::string> Slop::splitstring(std::string line)
+std::vector<std::string> Slop::splitstring(const std::string& line)
 {
 while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front())))
 {
