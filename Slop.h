@@ -10,6 +10,7 @@
 #include "clsHashTable.h"
 #include "version.h"
 #include "Edge.hpp"
+#include "Graph.h"
 
 #if defined(_WIN32) || defined(_WIN64)
 	#define popen _popen
@@ -59,6 +60,7 @@ class Slop
 	std::vector<List> ListVec;
 	std::vector<std::string> splitstring(std::string line);
 	clsHashTable <std::filesystem::path , Node*> Registry_Table;	
+clsGraph<std::string>* dep_graph;
 
 	void GetSource();
 
