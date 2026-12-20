@@ -1,6 +1,6 @@
 #include "Slop.h"
 
-std::vector<std::string> Slop::splitstring(const std::string& line)
+std::vector<std::string> Slop::splitstring(std::string& line)
 {
 while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front())))
 {
@@ -164,7 +164,10 @@ std::vector <std::string> Slop::GetObject(std::vector <std::string> source , std
 		for (int i = 0 ; i < source.size() ; i++)
 		{
 			Object[i] = source[i];
-			Object[i].replace(Object[i].find(".cpp") + 1 , 3 ,"o");
+			//Object[i].replace(Object[i].find(".cpp") + 1 , 3 ,"o");
+std::filesystem::path file_path(Object[i]);
+file_path.replace_extension(".o");
+Object[i] = file_path.string();
 		}
 	}
 
