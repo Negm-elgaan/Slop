@@ -39,6 +39,7 @@ class Slop
 		std::vector <std::string> ObjectFileList;
 		std::vector <std::string> Extensions;
 		std::vector <std::string> Dependencies;
+		std::vector <std::string> Linker_Files;
 		bool is_static_lib = false;
 		bool is_shared_lib = false;
 		std::string build_command;
@@ -60,7 +61,7 @@ class Slop
 	std::vector<List> ListVec;
 	std::vector<std::string> splitstring(std::string line);
 	clsHashTable <std::filesystem::path , Node*> Registry_Table;	
-clsGraph<std::string>* dep_graph;
+	clsGraph<std::string>* dep_graph;
 
 	void GetSource();
 

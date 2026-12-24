@@ -99,6 +99,12 @@ void Slop::GetSource()
 				mylist.build_command = line.substr(pos + 14);
    mylist.build_command = mylist.build_command.substr(0 , mylist.build_command.find("\n"));
    }
+/*pos = line.find("depends=");
+  if (pos != std::string::npos)
+   {
+      std::string special_line = line.substr(pos + 8 , line.find("\n") - (pos + 8));
+mylist.Dependencies = splitstring(special_line);
+}*/
 pos = line.find("extensions=");
   if (pos != std::string::npos)
    {
@@ -132,6 +138,12 @@ mylist.Extensions = splitstring(special_line);
 				mylist.build_command = smallline.substr(pos + 14);
    mylist.build_command = mylist.build_command.substr(0 , mylist.build_command.find("\n"));
    }
+/*pos = smallline.find("depends=");
+  if (pos != std::string::npos)
+   {
+      std::string special_line = smallline.substr(pos + 8 , smallline.find("\n") - (pos + 8));
+mylist.Dependencies = splitstring(special_line);
+}*/
 pos = smallline.find("extensions=");
   if (pos != std::string::npos)
    {
@@ -341,6 +353,25 @@ std::vector <std::string> Slop::CheckDir(std::vector <std::string> source , std:
 int Slop::Compile()
 {
 	GetSource();
+
+	/*if (!dep_graph())
+	{
+		dep_graph = new Graph(ListVec.size());
+	}
+
+	for (List& list : ListVec)
+	{
+		dep_graph->InsertNode(list.output);
+	}
+
+	for (List& list : ListVec)
+	{
+		for (std::string& dep : list.Dependenecies)
+		{
+			if (dep_graph->InsertEdge(
+		}
+	}*/
+
 	for (List& list : ListVec)
 	{
 		//size_t expected = list.ObjectFileList.size();
