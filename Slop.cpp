@@ -99,12 +99,12 @@ void Slop::GetSource()
 				mylist.build_command = line.substr(pos + 14);
    mylist.build_command = mylist.build_command.substr(0 , mylist.build_command.find("\n"));
    }
-/*pos = line.find("depends=");
+pos = line.find("depends=");
   if (pos != std::string::npos)
    {
       std::string special_line = line.substr(pos + 8 , line.find("\n") - (pos + 8));
 mylist.Dependencies = splitstring(special_line);
-}*/
+}
 pos = line.find("extensions=");
   if (pos != std::string::npos)
    {
@@ -138,12 +138,12 @@ mylist.Extensions = splitstring(special_line);
 				mylist.build_command = smallline.substr(pos + 14);
    mylist.build_command = mylist.build_command.substr(0 , mylist.build_command.find("\n"));
    }
-/*pos = smallline.find("depends=");
+pos = smallline.find("depends=");
   if (pos != std::string::npos)
    {
       std::string special_line = smallline.substr(pos + 8 , smallline.find("\n") - (pos + 8));
 mylist.Dependencies = splitstring(special_line);
-}*/
+}
 pos = smallline.find("extensions=");
   if (pos != std::string::npos)
    {
@@ -287,6 +287,7 @@ Slop::Slop(std::string filename)
 		compiler = "";
 		flags = "";
 		checkcalled = false;
+		dep_graph = nullptr;
 }
 
 std::vector <std::string> Slop::CheckDir(std::vector <std::string> source , std::vector <std::string> extensions)
@@ -356,7 +357,7 @@ int Slop::Compile()
 
 	if (!dep_graph)
 	{
-		dep_graph = new Graph <std::string> (ListVec.size());
+		dep_graph = new clsGraph <std::string> (ListVec.size());
 	}
 
 	for (List& list : ListVec)
@@ -372,7 +373,7 @@ int Slop::Compile()
 			int index2 = dep_graph->GetIndex(dep);
 			if (index2 != -1)
 			{
-				dep_graph->InsertEdge(index1 , index2);
+				dep_graph->InsertEdge(index2 , index1);
 			}
 			else
 			{
@@ -588,6 +589,7 @@ continue;
 		}
 	
 		//#undef list
+		delete dep_graph;
 		return 0;
 	}
 
@@ -629,17 +631,18 @@ int Slop::Link()
    }
 		if (!list.is_static_lib)
 		{
+		bool visit[list.Dependencies.size()] = {};
 		if (std::filesystem::exists(list.output))
 		{
 			auto exetimestamp = std::filesystem::last_write_time(list.output);
-
+			std::string command;
 			for (int i = 0 ; i < list.ObjectFileList.size() ; i++) 
 			{
 				auto objtimestamp = std::filesystem::last_write_time(list.ObjectFileList[i]);
 
 				if (objtimestamp > exetimestamp)
 				{
-					std::string command;
+					
 					if (!list.compiler.empty())
 					{
 						command = list.compiler + " ";
@@ -652,11 +655,23 @@ int Slop::Link()
 					{
 						command += list.ObjectFileList[i] + " ";
 					}
-					/*for (int i = 0 ; i < list.Dependencies.size() ; i++)
-					{
-						command += list.Dependencies[i] + " ";
-					}*/	
-					command += "-o " + list.output;
+					
+					
+				}
+
+				
+			for (int i = 0 ; i < list.Dependencies.size() ; i++)
+			{
+				auto deptimestamp = std::filesystem::last_write_time(list.Dependencies[i]);
+
+				if (deptimestamp > exetimestamp && !visit[i])
+				{
+					command += list.Dependencies[i] + " ";
+					visit[i] = true;
+				}
+			}
+
+			command += "-o " + list.output;
 					if (!list.flags.empty())
 					{
 						command += " " + list.flags;
@@ -669,9 +684,6 @@ int Slop::Link()
 
 					//return -1;
 					break;
-				}
-			}
-				
 			//return 0;
 		}
 
@@ -692,10 +704,10 @@ int Slop::Link()
 				command += list.ObjectFileList[i] + " " ;
 			}
 
-			/*for (int i = 0 ; i < list.Dependencies.size() ; i++)
+			for (int i = 0 ; i < list.Dependencies.size() ; i++)
 			{
 				command += list.Dependencies[i] + " ";
-			}*/
+			}
 	
 			command += "-o " + list.output;
 			if (!list.flags.empty())
