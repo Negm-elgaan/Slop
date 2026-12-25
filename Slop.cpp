@@ -354,9 +354,9 @@ int Slop::Compile()
 {
 	GetSource();
 
-	/*if (!dep_graph())
+	if (!dep_graph)
 	{
-		dep_graph = new Graph(ListVec.size());
+		dep_graph = new Graph <std::string> (ListVec.size());
 	}
 
 	for (List& list : ListVec)
@@ -366,14 +366,33 @@ int Slop::Compile()
 
 	for (List& list : ListVec)
 	{
-		for (std::string& dep : list.Dependenecies)
+		int index1 = dep_graph->GetIndex(list.output);
+		for (std::string& dep : list.Dependencies)
 		{
-			if (dep_graph->InsertEdge(
+			int index2 = dep_graph->GetIndex(dep);
+			if (index2 != -1)
+			{
+				dep_graph->InsertEdge(index1 , index2);
+			}
+			else
+			{
+				std::filesystem::path dep_file_path = dep;
+				if (!std::filesystem::exists(dep_file_path))
+				{
+					std::cout << "Error cannot find dependency file \"" << dep << "\" !\n";
+					return -1;
+				}
+			}
 		}
-	}*/
+	}
 
-	for (List& list : ListVec)
+	indices = dep_graph->Kahn();
+
+	/*for (List& list : ListVec)*/
+	for (int& index : indices)
 	{
+		//#define list ListVec[index] 
+		List& list = ListVec[index];
 		//size_t expected = list.ObjectFileList.size();
   if (!list.build_command.empty())
   {
@@ -568,7 +587,7 @@ continue;
 
 		}
 	
-
+		//#undef list
 		return 0;
 	}
 
@@ -580,8 +599,10 @@ int Slop::Link()
 	}
 	if (!checkcalled)
 	{
-		for (List& list : ListVec)
+		/*for (List& list : ListVec)*/
+		for (int& index : indices)
 		{
+		List& list = ListVec[index];
    if (!list.build_command.empty())
    {
        continue;
@@ -631,7 +652,10 @@ int Slop::Link()
 					{
 						command += list.ObjectFileList[i] + " ";
 					}
-						
+					/*for (int i = 0 ; i < list.Dependencies.size() ; i++)
+					{
+						command += list.Dependencies[i] + " ";
+					}*/	
 					command += "-o " + list.output;
 					if (!list.flags.empty())
 					{
@@ -668,6 +692,11 @@ int Slop::Link()
 				command += list.ObjectFileList[i] + " " ;
 			}
 
+			/*for (int i = 0 ; i < list.Dependencies.size() ; i++)
+			{
+				command += list.Dependencies[i] + " ";
+			}*/
+	
 			command += "-o " + list.output;
 			if (!list.flags.empty())
 			{
