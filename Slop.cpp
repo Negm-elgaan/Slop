@@ -639,13 +639,9 @@ int Slop::Link()
    {
        continue;
    }
+		bool link = false;
 		if (!list.is_static_lib)
 		{
-		std::vector<bool> visit;
-		for (int i = 0 ; i < list.Dependencies.size() ; i++)
-		{
-			visit.push_back(0);
-		}
 
 		if (std::filesystem::exists(list.output))
 		{
@@ -657,7 +653,23 @@ int Slop::Link()
 
 				if (objtimestamp > exetimestamp)
 				{
-					
+					link = true;
+					break;	
+				}
+
+				
+			for (int i = 0 ; i < list.Dependencies.size() ; i++)
+			{
+				auto deptimestamp = std::filesystem::last_write_time(list.Dependencies[i]);
+
+				if (deptimestamp > exetimestamp)
+				{
+					link = true;
+					break;
+				}
+			}
+
+			//return 0;
 					if (!list.compiler.empty())
 					{
 						command = list.compiler + " ";
@@ -670,34 +682,7 @@ int Slop::Link()
 					{
 						command += list.ObjectFileList[i] + " ";
 					}
-					
-					
-				}
-
-				
-			for (int i = 0 ; i < list.Dependencies.size() ; i++)
-			{
-				auto deptimestamp = std::filesystem::last_write_time(list.Dependencies[i]);
-
-				if (deptimestamp > exetimestamp && !visit[i])
-				{
-					if (command.empty())
-					{
-							if (!list.compiler.empty())
-					{
-						command = list.compiler + " ";
-					}
-					else
-					{
-						command = "clang++ ";
-					}
-					}
-					command += list.Dependencies[i] + " ";
-					visit[i] = true;
-				}
-			}
-
-			command += "-o " + list.output;
+					command += "-o " + list.output;
 					if (!list.flags.empty())
 					{
 						command += " " + list.flags;
@@ -707,10 +692,6 @@ int Slop::Link()
 					{
 						return -1;
 					}
-
-					//return -1;
-					break;
-			//return 0;
 		}
 
 		else
@@ -728,11 +709,6 @@ int Slop::Link()
 			for (int i = 0 ; i < list.ObjectFileList.size() ; i++)
 			{
 				command += list.ObjectFileList[i] + " " ;
-			}
-
-			for (int i = 0 ; i < list.Dependencies.size() ; i++)
-			{
-				command += list.Dependencies[i] + " ";
 			}
 	
 			command += "-o " + list.output;
