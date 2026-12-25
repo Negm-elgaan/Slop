@@ -598,6 +598,7 @@ continue;
 	
 		//#undef list
 		delete dep_graph;
+		dep_graph = nullptr;
 		return 0;
 	}
 
