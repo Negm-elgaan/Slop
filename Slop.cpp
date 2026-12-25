@@ -1,6 +1,6 @@
 #include "Slop.h"
 
-std::vector<std::string> Slop::splitstring(std::string& line)
+std::vector<std::string> Slop::splitstring(std::string line)
 {
 while (!line.empty() && std::isspace(static_cast<unsigned char>(line.front())))
 {
@@ -274,7 +274,7 @@ Slop::Slop()
 		flags = "";
 		checkcalled = false;
 	}
-	
+	dep_graph = nullptr;
 }
 
 Slop::Slop(std::string filename)
@@ -381,6 +381,8 @@ int Slop::Compile()
 				if (!std::filesystem::exists(dep_file_path))
 				{
 					std::cout << "Error cannot find dependency file \"" << dep << "\" !\n";
+					delete dep_graph;
+					dep_graph = nullptr;
 					return -1;
 				}
 			}
@@ -401,6 +403,8 @@ int Slop::Compile()
       if (r != 0)
       {
           std::cout << "compile failed!\n";
+		delete dep_graph;
+					dep_graph = nullptr;
           return -1;
       }
    
@@ -566,6 +570,8 @@ continue;
 				
 		if (failed.load())
 		{
+			delete dep_graph;
+			dep_graph = nullptr;
 			return -1 ;
 		}
 		
@@ -581,6 +587,8 @@ continue;
 					int result = std::system(archive_command.c_str());
 					if (result != 0)
 					{
+						delete dep_graph;
+						dep_graph = nullptr;
 						return -1;
 					}
 					object_changed = false;
@@ -623,15 +631,22 @@ int Slop::Link()
 			list.ObjectFileList = GetObject(list.sourcefilelist , list.Extensions);
 		}
 	}
-	for (List& list : ListVec)
-	{
+	/*for (List& list : ListVec)*/
+		for (int& index : indices)
+		{
+		List& list = ListVec[index];
   if (!list.build_command.empty())
    {
        continue;
    }
 		if (!list.is_static_lib)
 		{
-		bool visit[list.Dependencies.size()] = {};
+		std::vector<bool> visit;
+		for (int i = 0 ; i < list.Dependencies.size() ; i++)
+		{
+			visit.push_back(0);
+		}
+
 		if (std::filesystem::exists(list.output))
 		{
 			auto exetimestamp = std::filesystem::last_write_time(list.output);
@@ -666,6 +681,17 @@ int Slop::Link()
 
 				if (deptimestamp > exetimestamp && !visit[i])
 				{
+					if (command.empty())
+					{
+							if (!list.compiler.empty())
+					{
+						command = list.compiler + " ";
+					}
+					else
+					{
+						command = "clang++ ";
+					}
+					}
 					command += list.Dependencies[i] + " ";
 					visit[i] = true;
 				}
