@@ -657,7 +657,8 @@ int Slop::Link()
 					break;	
 				}
 
-				
+			}
+
 			for (int i = 0 ; i < list.Dependencies.size() ; i++)
 			{
 				auto deptimestamp = std::filesystem::last_write_time(list.Dependencies[i]);
@@ -670,6 +671,8 @@ int Slop::Link()
 			}
 
 			//return 0;
+					if (link)
+					{
 					if (!list.compiler.empty())
 					{
 						command = list.compiler + " ";
@@ -691,6 +694,7 @@ int Slop::Link()
 					if (result != 0)
 					{
 						return -1;
+					}
 					}
 		}
 
