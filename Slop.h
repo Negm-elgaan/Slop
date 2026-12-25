@@ -25,7 +25,7 @@
 
 class Slop
 {
-	static const std::string slop_state_filename = ".slop_state"; //file that contains all recipes hashes
+	inline static const std::string slop_state_filename = ".slop_state"; //file that contains all recipes hashes
 	struct List
 	{
 		std::string compiler;
