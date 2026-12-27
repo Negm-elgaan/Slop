@@ -2,7 +2,7 @@ Slop — User Manual
 
 A tiny build system for C and C++. One config file. No Makefile.
 
-Version 0.9.0 (beta) — targets Linux and Windows/MinGW-w64. Linux is the well-tested path; Windows support landed recently and is usable but newer. The config has ordering rules and there are two known crash bugs on malformed input. See Known Limitations.
+Version 0.8.1 (beta) — targets Linux, macOS, Windows/MinGW-w64, and FreeBSD. Linux is the well-tested path; Windows support landed recently and is usable but newer. The config has ordering rules and there are two known crash bugs on malformed input. See Known Limitations.
 
 ---
 
@@ -16,14 +16,15 @@ Table of Contents
 6. Ordering Rules — Read This First
 7. Command-Line Reference
 8. Multiple Targets
-9. Static Libraries
-10. Directory Sources
-11. Auto-Discovery Mode
-12. Incremental Builds
-13. Delegating to Other Languages
-14. Known Limitations
-15. Error Messages → Causes
-16. Full Examples
+9. Target Dependencies
+10. Static Libraries
+11. Directory Sources
+12. Auto-Discovery Mode
+13. Incremental Builds
+14. Delegating to Other Languages
+15. Known Limitations
+16. Error Messages → Causes
+17. Full Examples
 
 ---
 
@@ -35,12 +36,13 @@ Slop reads a config file (default: build.txt) and:
 2. Compiles each one to a .o file using compiler= (default: clang++).
 3. Links all .o files into the file named by output=.
 4. Tracks header dependencies via .d files, so only changed files rebuild.
+5. Respects depends= between targets — build order is computed by topological sort, and rebuilds propagate across targets.
 
-The result is C and C++ builds driven by a config file instead of a Makefile, with per-target language selection for projects that mix them.
+The result is C and C++ builds driven by a config file instead of a Makefile, with per-target language selection and target dependency ordering for projects that mix them.
 
 Slop does not try to be a general-purpose build system. It does not reimplement your compiler, does not sandbox builds, does not manage dependencies, and does not know anything about Go, Rust, or Cargo natively. For languages with their own build systems, see Delegating to Other Languages.
 
-Supported platforms: Linux and Windows/MinGW-w64. MSVC is not supported.
+Supported platforms: Linux, macOS, Windows/MinGW-w64, and FreeBSD. MSVC is not supported.
 
 ---
 
@@ -54,6 +56,24 @@ sudo mv Slop /usr/local/bin/
 ```
 
 -fopenmp is optional. Without it, files compile one at a time instead of in parallel.
+
+FreeBSD
+
+FreeBSD uses clang as the default compiler. The base-system clang does not include OpenMP support — install gcc from ports if you want parallel file compilation, or accept serial compilation with base clang.
+
+```sh
+# Option 1: base clang — no OpenMP, files compile serially
+clang++ -O2 -std=c++20 Slop.cpp main.cpp -o Slop
+sudo mv Slop /usr/local/bin/
+
+# Option 2: gcc from ports — with OpenMP, files compile in parallel
+pkg install gcc
+g++ -O2 -std=c++20 -fopenmp Slop.cpp main.cpp -o Slop
+sudo mv Slop /usr/local/bin/
+# Note: if pkg installs a version-suffixed binary (g++12, g++13), use that name
+```
+
+FreeBSD behaves identically to Linux at runtime — no .exe suffix, slop run executes ./prog as expected, incremental builds work.
 
 Windows (MinGW-w64)
 
@@ -78,7 +98,7 @@ Prints the version string. If this works, Slop is installed correctly.
 
 3. Quick Start
 
-Windows users: every output= value must include .exe (e.g. output=prog.exe). See Windows notes at the bottom of this section before running any example.
+Windows users: every output= value must include .exe (e.g. output=prog.exe). See Windows notes at the bottom of this section before running any example. FreeBSD users: behaves like Linux — no .exe suffix, no special notes needed.
 
 3a. Single-file C++ program
 
@@ -118,7 +138,6 @@ int main(void) { printf("hello\n"); return 0; }
 Create build.txt:
 
 ```
-extensions=.c
 compiler=gcc
 source=main.c
 output=prog
@@ -132,7 +151,7 @@ slop
 # hello
 ```
 
-The extensions=.c line is required for C. Without it, Slop will produce a corrupted object filename (on.c) and compilation will fail. See Known Limitations.
+The compiler=gcc line tells Slop to use gcc (which compiles .c files as C). extensions=.c is not required for explicit .c files — main.c becomes main.o automatically. extensions= is required for directory sources with C files (see Directory Sources and Known Limitations).
 
 3c. Multi-file C++ program
 
@@ -146,13 +165,29 @@ Each file compiles to its own .o (main.o, util.o, helper.o), then all are linked
 3d. Multi-file C program
 
 ```
-extensions=.c
 compiler=gcc
 source=main.c util.c helper.c
 output=prog
 ```
 
-Each file compiles to main_c.o, util_c.o, helper_c.o, then links into prog.
+Each file compiles to main.o, util.o, helper.o, then links into prog.
+
+3e. Two targets with a dependency
+
+```
+# library
+compiler=gcc
+extensions=.c
+source=lib/
+output=libfoo.a
+#
+# application — depends on the library
+source=app/
+output=app
+depends=libfoo.a
+```
+
+slop builds libfoo.a first, then app — even if app is listed first in the file. If libfoo.a rebuilds, app relinks automatically. See Target Dependencies for details.
 
 Windows notes
 
@@ -160,7 +195,11 @@ Three things to know if you're on Windows/MinGW:
 
 1. output= must include .exe — write output=prog.exe, not output=prog. MinGW produces prog.exe, but Slop's file existence checks look for the exact name you wrote. If you omit .exe, Slop will think the binary doesn't exist and re-link every build. slop clean also won't remove it.
 2. slop run invokes cmd.exe /c prog.exe — this works from the current directory, but if it fails with "The system cannot find the path specified," run the binary manually.
-3. Incremental builds work on Windows/MinGW-w64. If you observe otherwise, run slop clean once to clear any leftover state, then rebuild.
+3. Incremental builds work on Windows/MinGW-w64 as of 0.8.1. If you observe otherwise, run slop clean once to clear any leftover state, then rebuild.
+
+FreeBSD notes
+
+FreeBSD behaves like Linux at runtime — no .exe suffix, slop run executes ./prog as expected, incremental builds work. The only FreeBSD-specific concern is at compile time (see Installation — base clang has no OpenMP).
 
 ---
 
@@ -168,7 +207,7 @@ Three things to know if you're on Windows/MinGW:
 
 · One key per line. Format: key=value.
 · No quotes needed. Everything after = up to end of line is the value.
-· Whitespace-separated lists for source= and extensions=.
+· Whitespace-separated lists for source=, extensions=, and depends=.
 · # on its own line separates targets (see Multiple Targets).
 · Keys are case-sensitive. source= works, Source= does not.
 
@@ -197,8 +236,9 @@ source= Yes (unless build_command=) Files or directories to build.
 output= Yes Output filename. Ends in .a → static library. Otherwise → executable. On Windows, include .exe.
 compiler= No Compiler executable. Default: clang++. Used for both compile and link.
 flags= No Extra flags. Passed to both compile and link.
-extensions= No Extensions to recognize, e.g. .c .cpp. Enables C mode and object-name disambiguation.
+extensions= No Extensions to recognize, e.g. .c .cpp. Enables directory scanning for non-.cpp files and object-name disambiguation.
 build_command= No Single shell command that builds the whole target. When set, source=, compiler=, flags= are ignored.
+depends= No Space-separated list of target output= values or file paths this target depends on. Enforces build order and propagates staleness. See Target Dependencies.
 
 Details
 
@@ -209,7 +249,7 @@ source= — space-separated list. Each entry is either:
 
 output= — the artifact to produce.
 
-· output=prog → executable named prog (Linux/macOS).
+· output=prog → executable named prog (Linux/macOS/FreeBSD).
 · output=prog.exe → executable named prog.exe (Windows).
 · output=libfoo.a → static library (built with ar rcs).
 
@@ -232,11 +272,13 @@ extensions= — space-separated. Two effects:
 
 build_command= — see Delegating to Other Languages.
 
+depends= — see Target Dependencies.
+
 ---
 
 6. Ordering Rules — Read This First
 
-Slop's parser has three hard ordering constraints in build.txt. Violating any of them causes confusing errors. This is a known design constraint, not a bug.
+Slop's parser has hard ordering constraints in build.txt. Violating any of them causes confusing errors. This is a known design constraint, not a bug.
 
 Rule 1: source= must come before output=
 
@@ -256,7 +298,7 @@ source=main.cpp
 
 Rule 2: Nothing between source= and output=
 
-The parser treats everything between source= and output= as part of the source list. So flags= and compiler= must come before source= or after output=. Never in between.
+The parser treats everything between source= and output= as part of the source list. So flags=, compiler=, build_command=, and depends= must come before source= or after output=. Never in between.
 
 ✅ Works (flags before source):
 
@@ -306,6 +348,45 @@ extensions=.c
 output=prog
 ```
 
+Rule 4: depends= must be at the end of the target block
+
+depends= is parsed by scanning from its position to the first newline in the remaining text. It works correctly when depends= is either:
+
+· On the first line of a target block (before extensions=, compiler=, etc.), OR
+· On the last line of a target block (after output=, before # or EOF)
+
+Placing depends= in the middle of a block causes it to consume everything up to the next newline — which includes any subsequent keys as fake dependencies.
+
+✅ Works (depends at end of block):
+
+```
+extensions=.cpp
+compiler=g++
+source=app/
+output=app
+depends=libfoo.a
+```
+
+✅ Also works (depends at start of block):
+
+```
+depends=libfoo.a
+extensions=.cpp
+compiler=g++
+source=app/
+output=app
+```
+
+❌ Broken (depends in middle — output=app becomes a fake dependency):
+
+```
+source=app/
+depends=libfoo.a
+output=app
+```
+
+Recommendation: put depends= at the end of the block, after output=. This is the most natural placement and matches most use cases.
+
 Safe order for every target
 
 ```
@@ -315,6 +396,7 @@ flags=...            (optional)
 build_command=...    (optional; if used, omit source=)
 source=...           (required unless build_command=)
 output=...           (required)
+depends=...          (optional; must be at end of block)
 ```
 
 When in doubt, use this exact order.
@@ -327,7 +409,7 @@ Command What it does
 slop Build using build.txt (or auto-discover if none exists).
 slop build <file> Build using a custom config file.
 slop compile Compile only. No link.
-slop link Link only. Uses existing .o files.
+slop link Link only. Currently only works as part of slop build — standalone slop link does nothing. See Known Limitations.
 slop rebuild Clean, then build.
 slop run Build, then execute every non-static output in order.
 slop clean Remove all .o files, .d files, and outputs.
@@ -346,32 +428,150 @@ Separate targets with # on its own line. Each block is an independent build unit
 
 ```
 # C library
-extensions=.c
 compiler=gcc
+extensions=.c
 source=lib/
 output=libfoo.a
 #
 # C++ app that links the library
-extensions=.cpp
 compiler=g++
 source=app/
 flags=-L. -lfoo
 output=app
+depends=libfoo.a
 #
 # Second C++ app
 source=tools/
 output=gen
 ```
 
-slop builds all three in file order. There is no dependency resolution between targets — if app depends on libfoo.a, list the library target first.
+slop builds all three. The build order is not file order — it's computed by topological sort using the depends= graph. In the example above:
 
-slop run runs every non-static output, in order. In the example above, it runs ./app then ./gen.
+· libfoo.a has no dependencies → builds first
+· app depends on libfoo.a → builds after
+· gen has no dependencies → builds whenever (file order among independent targets)
 
-Per-target isolation: each target has its own extensions=, compiler=, flags=, and build_command=. A target configured for C doesn't leak settings into the next target.
+slop run runs every non-static output, in topological order. In the example above, it runs ./app then ./gen.
+
+Per-target isolation: each target has its own extensions=, compiler=, flags=, build_command=, and depends=. A target configured for C doesn't leak settings into the next target.
+
+Cycle detection: if depends= has a cycle (A depends on B, B depends on A), Slop silently does nothing — no error, no output. See Known Limitations.
 
 ---
 
-9. Static Libraries
+9. Target Dependencies
+
+depends= is a per-target key that declares: "this target must build after the listed targets, and if any of them changes, rebuild me."
+
+Syntax
+
+```
+source=app/
+output=app
+depends=libfoo.a libbar.a
+```
+
+· Space-separated list of dependencies
+· Each dependency is either:
+  · A target's output= value — the target is built first, and the graph edge dep → current is added
+  · A path to an existing file — no build ordering (it already exists), but its timestamp is checked
+· If a dependency matches neither a target output nor an existing file → error at parse time
+
+What depends= does
+
+Two effects, in combination:
+
+1. Build ordering — depends=libfoo.a on target app means "build libfoo.a first." The graph records this edge; Kahn's algorithm sorts app after libfoo.a regardless of file order.
+
+2. Staleness propagation — if libfoo.a was rebuilt (its file's mtime is newer than app's output), app relinks. If libfoo.a hasn't changed, app doesn't relink.
+
+What depends= does NOT do
+
+It does not link anything. If app needs libfoo.a linked in, you must add it to flags=:
+
+```
+source=app/
+output=app
+depends=libfoo.a
+flags=libfoo.a
+```
+
+or conventionally:
+
+```
+depends=libfoo.a
+flags=-L. -lfoo
+```
+
+depends= is about ordering and staleness — not about what goes on the linker command line. This is the same separation as extensions= (which files) vs compiler= (which tool) — different concerns, different keys.
+
+Why not auto-link? Because depends= also works for non-link inputs: generated headers, data files, config files. If depends= auto-linked, depends=schema.h would try to pass a header to the linker (harmless but noise), and depends=config.json would try to link a JSON file (worse). The user controls the linker inputs via flags=.
+
+External dependencies
+
+A dependency can be a file that no target produces:
+
+```
+source=app/
+output=app
+depends=/usr/lib/libbar.a
+```
+
+No graph edge (there's no target to order against), but the timestamp is checked. If /usr/lib/libbar.a is newer than app, app relinks.
+
+Missing dependencies
+
+If a depends= entry is neither a target output nor an existing file:
+
+```
+Error cannot find dependency file "libofoa.a" !
+```
+
+This is an error at parse time — before any compilation. The check is: "does any target produce this, OR does this file exist on disk?" A typo like libofoa.a (missing 'a') triggers the error immediately.
+
+Rebuild propagation example
+
+```
+# library
+source=lib/
+output=libfoo.a
+#
+# application
+source=app/
+output=app
+depends=libfoo.a
+flags=libfoo.a
+```
+
+Sequence:
+
+1. slop → builds libfoo.a, then app. Both binaries exist.
+2. slop → silent. Nothing changed.
+3. Edit lib/foo.cpp, then slop → libfoo.a rebuilds (source changed), then app relinks (dep libfoo.a is newer). Both updated.
+4. slop → silent. Nothing changed.
+
+With C libraries and C++ apps
+
+```
+# C library
+compiler=gcc
+extensions=.c
+source=lib/
+output=libfoo.a
+#
+# C++ application
+compiler=g++
+source=app/
+output=app
+depends=libfoo.a
+flags=-L. -lfoo
+```
+
+libfoo.a builds with gcc (C sources), app builds with g++ (C++ sources), and the ordering + staleness propagate via depends=libfoo.a.
+
+---
+
+10. Static Libraries
 
 If output= ends in .a, Slop produces a static library instead of an executable:
 
@@ -389,20 +589,20 @@ ar rcs libutil.a util.o helper.o
 
 .a targets are skipped by slop run and by the final link pass — they don't get executed, and they don't need to be linked into anything.
 
-To link against a .a from another target, use flags=:
+To link against a .a from another target, use flags= (not depends= — depends= is ordering only):
 
 ```
-extensions=.cpp
 source=app/
-flags=-L. -lutil
 output=app
+depends=libutil.a
+flags=-L. -lutil
 ```
 
-Note: -L. adds the current directory to the linker's search path; -lutil tells it to link libutil.a.
+Note: -L. adds the current directory to the linker's search path; -lutil tells it to link libutil.a. depends=libutil.a orders the build so libutil.a is produced first.
 
 ---
 
-10. Directory Sources
+11. Directory Sources
 
 If a source= entry is a directory, Slop scans it recursively:
 
@@ -433,9 +633,11 @@ output=app
 
 Slop processes each entry — main.cpp directly, src/ as a scan, util.cpp directly.
 
+Important: directory scanning respects extensions=. If source=src/ (a directory) and no extensions=, only .cpp files are found — .c, .cc, and other extensions are silently ignored. To pick up C files from a directory, you must set extensions=.c.
+
 ---
 
-11. Auto-Discovery Mode
+12. Auto-Discovery Mode
 
 If no build.txt exists and you run slop with no arguments, it:
 
@@ -456,7 +658,7 @@ Auto-discovery finds only .cpp files. It ignores .c, .cc, .cxx, and every other 
 
 ---
 
-12. Incremental Builds
+13. Incremental Builds
 
 Slop avoids recompiling unchanged files via two mechanisms.
 
@@ -482,7 +684,9 @@ slop    # silent — no recompile
 
 If the second and third runs recompile, something is wrong. Check ls *.d to see what dep files exist.
 
-Windows: this works on MinGW-w64 as of 0.9.0. If you observe full rebuilds on every run, ensure your output= includes .exe — see Windows notes in the Quick Start section.
+Windows: this works on MinGW-w64 as of 0.8.1. If you observe full rebuilds on every run, ensure your output= includes .exe — see Windows notes in the Quick Start section.
+
+FreeBSD: works like Linux — no .exe suffix, incremental builds function normally.
 
 What it doesn't cover
 
@@ -490,9 +694,36 @@ What it doesn't cover
 · Changes to compiler= are not detected. Same fix: slop clean obj first.
 · Files added or removed from a directory source are picked up, because the directory is rescanned on every invocation.
 
+Dependency-driven rebuilds
+
+When a target has depends=, changes to the dependency also trigger relinks:
+
+```
+# library
+source=lib/
+output=libfoo.a
+#
+# application
+source=app/
+output=app
+depends=libfoo.a
+flags=libfoo.a
+```
+
+If you edit lib/foo.cpp:
+
+· libfoo.a rebuilds (source changed)
+· app relinks (dep libfoo.a is newer than app)
+
+If you edit app/main.cpp:
+
+· app.o rebuilds (source changed)
+· app relinks (object newer than output)
+· libfoo.a does not rebuild
+
 ---
 
-13. Delegating to Other Languages
+14. Delegating to Other Languages
 
 For languages with their own build systems — Go, Rust, Zig, anything invoked as a single command — use build_command= instead of source=:
 
@@ -524,13 +755,25 @@ source=helper/
 output=helper
 ```
 
-slop builds both. Order matters — put helper before svc if svc depends on it.
+slop builds both. Order matters — put helper before svc, or use depends= to enforce the order:
+
+```
+# C++ helper
+compiler=g++
+source=helper/
+output=helper
+#
+# Go service
+build_command=go build -o svc ./cmd/svc
+output=svc
+depends=helper
+```
 
 What doesn't work with build_command=
 
 · Run() uses ./<output> (or <output> on Windows). Fine for executables. For a build_command that produces a directory or a non-executable artifact, slop run will fail on that target. Use slop build and run manually if needed.
-· No dependency resolution. Order targets in build.txt yourself.
-· No incremental detection. The toolchain handles it; Slop does not.
+· depends= still works — build_command targets participate in the dependency graph like any other target.
+· No incremental detection by Slop. The toolchain handles it.
 
 Supported examples
 
@@ -542,19 +785,11 @@ Makefile in subdir make -C subproject with output=subproject/out
 
 ---
 
-14. Known Limitations
+15. Known Limitations
 
 These are real bugs and design constraints in the current release.
 
-Bug 1: Missing extensions= for non-.cpp files
-
-If a target contains a .c file (or any non-.cpp file) and does not set extensions=, the object filename is corrupted.
-
-Effect: main.c → on.c (or similar, depending on path). Compilation fails with no such file 'on.c'.
-
-Workaround: Always add extensions= to targets with non-.cpp sources. For pure C: extensions=.c. For mixed C/C++: extensions=.c .cpp.
-
-Bug 2: Segfault on empty output=
+Bug 1: Segfault on empty output=
 
 If output= has no value:
 
@@ -566,43 +801,62 @@ The parser reads past the end of the string when checking for .a extension. Usua
 
 Workaround: Never leave output= empty.
 
-Bug 3: No per-file compiler selection
+Bug 2: No per-file compiler selection
 
 compiler= applies to the whole target. You cannot build a single target that mixes .c and .cpp files with different compilers (gcc for C, g++ for C++) unless you split into two targets.
 
 Workaround: Split mixed-language projects into multiple targets (see Multiple Targets and Static Libraries).
 
-Bug 4: No dependency between targets
-
-Targets build in file order. If app needs libfoo.a, you must list the library first. There is no depends= key.
-
-Bug 5: No separate linker flags
+Bug 3: No separate linker flags
 
 flags= goes to both compile and link. There's no way to pass a flag only at link time (e.g. -lm, -shared, -Wl,...).
 
 Workaround: For pure link flags, add them via flags= and accept that they'll also be passed to the compiler. For -lm and similar, this usually works fine.
 
+Bug 4: Cycle detection is silent
+
+If depends= has a cycle — A depends on B, B depends on A — the graph's topological sort returns an empty list. Slop then iterates over zero targets in both Compile() and Link(), does nothing, and returns 0 (success).
+
+Effect: slop prints "build finished successfully!" and produces no binaries. The user has no indication that anything went wrong.
+
+Workaround: Ensure your depends= graph is acyclic. If slop does nothing with a fresh build, check for cycles manually.
+
+Bug 5: slop link standalone does nothing
+
+Link() uses a member indices vector populated only by Compile(). If you run slop link alone (without a preceding compile in the same process), indices is empty, both loops that iterate it do nothing, and the command returns 0 with no output.
+
+Workaround: Use slop build or slop rebuild instead of slop link. Both call Compile() first, so indices is populated by the time Link() runs.
+
+Bug 6: depends= must be at end of block
+
+depends= is parsed by scanning to the first newline. It works correctly when placed at the very start or very end of a target block, but middle placement causes subsequent keys to be parsed as fake dependencies. See Ordering Rule 4.
+
+Workaround: Always place depends= at the end of the target block, after output=.
+
 ---
 
-15. Error Messages → Causes
+16. Error Messages → Causes
 
 Error Likely cause
-no such file 'on.c' or o/main.c or similar corrupted name Missing extensions= on a target with non-.cpp sources. Add extensions=.c (or whatever fits).
+no such file 'on.c' or o/main.c or similar corrupted name Legacy error from older Slop versions. If you see this, ensure extensions= is set correctly, or upgrade to 0.8.1 where the object filename logic is fixed.
 no such file 'flags=-O2' flags= was placed between source= and output=. Move it before source= or after output=.
 no such file 'compiler=gcc' compiler= was placed between source= and output=. Same fix.
 no such file 'build_command=...' Same ordering issue — build_command= must appear before source=.
+no such file 'depends=...' depends= was placed between source= and output=. Move it after output= (or before all other keys).
 sh: 1: g++: not found compiler= is not on your PATH. Install it or fix the name.
 ar: 'libfoo.a': No such file or directory The output path for a static library points to a directory that doesn't exist. Create it first.
 clang++: error: ... (specific file:line) Actual compile error in your source code. Fix the source.
 Linking failed! Unresolved symbols. Add the missing -lfoo to flags=, and ensure the library is in a -L path.
-Segfault, no message output= is empty (Bug 2), or corrupted object filename (Bug 1). See Known Limitations.
+Error cannot find dependency file "foo.a" ! A depends= entry doesn't match any target output= and doesn't exist on disk. Fix the spelling or provide the file.
+Segfault, no message output= is empty (Bug 1). See Known Limitations.
 no such file 'svc' after build_command= The build_command succeeded but didn't produce output=. Check that the command produces a file with that exact name.
 Windows: slop re-links on every run, or slop clean doesn't remove the binary output= is missing .exe. Write output=prog.exe.
 Wrong Argument! Unknown argument to slop clean. Valid: dep, obj, output.
+slop exits 0 with no output but binaries aren't produced Cycle in depends= (Bug 4), or you placed depends= in the middle of a block so keys leaked into the dependency list (Bug 6). Check for cycles and verify depends= placement.
 
 ---
 
-16. Full Examples
+17. Full Examples
 
 Example 1: Hello World (C++)
 
@@ -635,18 +889,18 @@ Example 3: Single C file
 Files: main.c
 
 ```
-extensions=.c
 compiler=gcc
 source=main.c
 output=prog
 ```
+
+No extensions= needed for a single explicit C file.
 
 Example 4: Multi-file C
 
 Files: main.c, util.c, util.h
 
 ```
-extensions=.c
 compiler=gcc
 flags=-Wall -O2
 source=main.c util.c
@@ -658,21 +912,22 @@ Example 5: Static library + executable (C++)
 Files: lib/a.cpp, lib/b.cpp, app/main.cpp
 
 ```
-extensions=.cpp
 compiler=g++
 source=lib/
 output=libstuff.a
 #
-extensions=.cpp
 compiler=g++
 source=app/
 flags=-L. -lstuff
 output=app
+depends=libstuff.a
 ```
 
 ```sh
 slop && ./app
 ```
+
+Note: depends=libstuff.a enforces ordering and triggers relink when the library changes. flags=-L. -lstuff tells the linker where to find the library and what to link. Both are needed.
 
 Example 6: C library + C++ executable
 
@@ -684,12 +939,14 @@ compiler=gcc
 source=lib/
 output=libfoo.a
 #
-extensions=.cpp
 compiler=g++
 source=app/
 flags=-L. -lfoo
 output=app
+depends=libfoo.a
 ```
+
+Note: extensions=.c is required on the library target because source=lib/ is a directory — the scan needs to know to pick up .c files.
 
 Example 7: Two independent executables
 
@@ -764,7 +1021,6 @@ Files: helper/*.cpp, svc/main.go
 
 ```
 # C++ helper
-extensions=.cpp
 compiler=g++
 source=helper/
 output=helper
@@ -772,6 +1028,7 @@ output=helper
 # Go service
 build_command=go build -o svc ./svc
 output=svc
+depends=helper
 ```
 
 ```sh
@@ -779,6 +1036,8 @@ slop
 ./helper
 ./svc
 ```
+
+depends=helper ensures helper builds before svc — useful if svc invokes helper at runtime.
 
 Example 12: Auto-discovery (no build.txt)
 
@@ -802,6 +1061,38 @@ slop clean output    # removes only binaries and .a files
 
 Use slop clean obj after changing compiler= or flags= to force a full recompile.
 
+Example 14: Diamond dependency
+
+Files: core/a.cpp, lib1/b.cpp, lib2/c.cpp, app/main.cpp
+
+```
+# shared core
+compiler=g++
+source=core/
+output=libcore.a
+#
+# lib1 depends on core
+compiler=g++
+source=lib1/
+output=liblib1.a
+depends=libcore.a
+#
+# lib2 depends on core
+compiler=g++
+source=lib2/
+output=liblib2.a
+depends=libcore.a
+#
+# app depends on both libs
+compiler=g++
+source=app/
+output=app
+depends=liblib1.a liblib2.a
+flags=-L. -llib1 -llib2 -lcore
+```
+
+slop builds libcore.a first (nothing depends on nothing), then liblib1.a and liblib2.a in dependency order, then app. If libcore.a rebuilds, both libs and app rebuild.
+
 ---
 
 Appendix: Why the ordering rules exist
@@ -809,13 +1100,11 @@ Appendix: Why the ordering rules exist
 Slop's config parser uses string-position arithmetic on the whole config file rather than a structured key-value parser. This keeps the code short but introduces the ordering constraints in Section 6. If you hit an ordering error, the fix is always the same: reorder to
 
 ```
-extensions= → compiler= → flags= → source= → output=
+extensions= → compiler= → flags= → build_command= → source= → output= → depends=
 ```
-
-(or extensions= → compiler= → flags= → build_command= → output= for delegated targets).
 
 If you're used to Make or CMake, think of build.txt as having a fixed skeleton per target, where only the values change.
 
 ---
 
-Slop 0.9.0 (beta) — written by a developer who got tired of Makefiles. If something breaks, reorder your config first, then report the bug.
+Slop 0.8.1 (beta) — written by a developer who got tired of Makefiles. If something breaks, reorder your config first, then report the bug.
