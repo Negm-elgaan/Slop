@@ -81,11 +81,17 @@ void Slop::GetSource()
 		{
 			mylist.output = line.substr(line.find("output=") + 7);
 			mylist.output = mylist.output.substr(0 , mylist.output.find("\n"));
-			size_t pos = line.find("flags=");
+			size_t pos = line.find("compiler_flags=");
 			if (pos != std::string::npos)
 			{
-				mylist.flags = line.substr(pos + 6);
-			mylist.flags = mylist.flags.substr(0 , mylist.flags.find("\n"));
+				mylist.compiler_flags = line.substr(pos + 6);
+			mylist.compiler_flags = mylist.compiler_flags.substr(0 , mylist.compiler_flags.find("\n"));
+			}
+			pos = line.find("linker_flags=");
+			if (pos != std::string::npos)
+			{
+				mylist.linker_flags = line.substr(pos + 6);
+			mylist.linker_flags = mylist.linker_flags.substr(0 , mylist.linker_flags.find("\n"));
 			}
 			pos = line.find("compiler=");
 			if (pos != std::string::npos)
@@ -433,9 +439,9 @@ int Slop::Compile()
 			std::string command;
 			if (!std::filesystem::exists(list.ObjectFileList[i]))
 			{
-				if (!list.flags.empty())
+				if (!list.compiler_flags.empty())
 				{
-					command = compile + list.flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
+					command = compile + list.compiler_flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
 				}
 				else
 				{
@@ -473,9 +479,9 @@ depfilename.replace(depfilename.rfind(".o") + 1 , 1 ,"d");
 				std::vector<std::string> DepList = GetDep(depfilename);
 				if (DepList.empty())
 				{
-					if (!list.flags.empty())
+					if (!list.compiler_flags.empty())
 					{
-						command = compile +list.flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
+						command = compile +list.compiler_flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
 					}
 					else
 					{
@@ -495,9 +501,9 @@ continue;
 				}
 				if (sourcetimestamp > objtimestamp)
 				{
-					if (!list.flags.empty())
+					if (!list.compiler_flags.empty())
 					{
-						command = compile +list.flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
+						command = compile +list.compiler_flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
 					}
 					else
 					{
@@ -534,9 +540,9 @@ continue;
 
 					if (deptimestamp > objtimestamp)
 					{
-						if (!list.flags.empty())
+						if (!list.compiler_flags.empty())
 						{
-							command = compile + list.flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
+							command = compile + list.compiler_flags + " " + list.sourcefilelist[i] + " -o " + list.ObjectFileList[i];
 						}
 						else
 						{
@@ -687,9 +693,13 @@ int Slop::Link()
 						command += list.ObjectFileList[i] + " ";
 					}
 					command += "-o " + list.output;
-					if (!list.flags.empty())
+					/*if (!list.flags.empty())
 					{
 						command += " " + list.flags;
+					}*/
+					if (!list.linker_flags.empty())
+					{
+						command += " " + list.linker_flags;
 					}
 					int result = std::system(command.c_str());
 					if (result != 0)
@@ -717,10 +727,14 @@ int Slop::Link()
 			}
 	
 			command += "-o " + list.output;
-			if (!list.flags.empty())
-			{
-				command += " " + list.flags;
-			}
+			/*if (!list.flags.empty())
+					{
+						command += " " + list.flags;
+					}*/
+					if (!list.linker_flags.empty())
+					{
+						command += " " + list.linker_flags;
+					}
 			int result = std::system(command.c_str());
 			if (result != 0)
 			{

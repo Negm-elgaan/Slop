@@ -57,7 +57,7 @@ class Slop
 	std::string configfile;
 	std::string output;
 	bool checkcalled;
-	const std::string version = "2.0";
+	const std::string version = "0.8.2";
 	std::vector<List> ListVec;
 	std::vector<std::string> splitstring(std::string line);
 	clsHashTable <std::filesystem::path , Node*> Registry_Table;	
