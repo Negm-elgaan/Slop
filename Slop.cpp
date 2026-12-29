@@ -81,16 +81,22 @@ void Slop::GetSource()
 		{
 			mylist.output = line.substr(line.find("output=") + 7);
 			mylist.output = mylist.output.substr(0 , mylist.output.find("\n"));
-			size_t pos = line.find("compiler_flags=");
+			size_t pos = line.find("flags=");
 			if (pos != std::string::npos)
 			{
-				mylist.compiler_flags = line.substr(pos + 6);
+				mylist.flags = line.substr(pos + 6);
+			mylist.flags = mylist.flags.substr(0 , mylist.flags.find("\n"));
+			}
+			pos = line.find("compiler_flags=");
+			if (pos != std::string::npos)
+			{
+				mylist.compiler_flags = line.substr(pos + 15);
 			mylist.compiler_flags = mylist.compiler_flags.substr(0 , mylist.compiler_flags.find("\n"));
 			}
 			pos = line.find("linker_flags=");
 			if (pos != std::string::npos)
 			{
-				mylist.linker_flags = line.substr(pos + 6);
+				mylist.linker_flags = line.substr(pos + 13);
 			mylist.linker_flags = mylist.linker_flags.substr(0 , mylist.linker_flags.find("\n"));
 			}
 			pos = line.find("compiler=");
@@ -131,6 +137,18 @@ mylist.Extensions = splitstring(special_line);
 		{
 			mylist.flags = smallline.substr(pos + 6);
 			mylist.flags = mylist.flags.substr(0 , mylist.flags.find("\n"));
+		}
+		pos = smallline.find("compiler_flags=");
+		if (pos != std::string::npos)
+		{
+			mylist.compiler_flags = smallline.substr(pos + 15);
+			mylist.compiler_flags = mylist.compiler_flags.substr(0 , mylist.compiler_flags.find("\n"));
+		}
+		pos = smallline.find("linker_flags=");
+		if (pos != std::string::npos)
+		{
+			mylist.linker_flags = smallline.substr(pos + 13);
+			mylist.linker_flags = mylist.linker_flags.substr(0 , mylist.linker_flags.find("\n"));
 		}
 		pos = smallline.find("compiler=");
 		if (pos != std::string::npos)
