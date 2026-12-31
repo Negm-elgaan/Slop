@@ -920,6 +920,46 @@ void Slop::Set_Config(std::string filename)
 	checkcalled = false;
 }
 
+int Slop::BuildDepGraph() // void for now but will detect cycle later
+{
+                dep_graph = new clsGraph <std::string> (ListVec.size());
+        
+
+        for (List& list : ListVec)
+        {
+                dep_graph->InsertNode(list.output);
+        }
+
+        for (List& list : ListVec)
+        {
+                int index1 = dep_graph->GetIndex(list.output);
+                for (std::string& dep : list.Dependencies)
+                {
+                        int index2 = dep_graph->GetIndex(dep);
+                        if (index2 != -1)
+                        {
+                                dep_graph->InsertEdge(index2 , index1);
+                        }
+                        else
+                        {
+                                std::filesystem::path dep_file_path = dep;
+                                if (!std::filesystem::exists(dep_file_path))
+                                {
+                                        std::cout << "Error cannot find dependency file \"" << dep << "\" !\n";
+                                        delete dep_graph;
+                                        dep_graph = nullptr;
+                                        return -1;
+                                }
+                        }
+                }
+        }
+
+        indices = dep_graph->Kahn();
+        delete dep_graph;
+        dep_graph = nullptr;
+        return 0;
+}
+
 int Slop::Upgrade()
 {
 	/*const char* command = "git ls-remote https://github.com/Negm-elgaan/Slop.git refs/heads/Multi_Target";
