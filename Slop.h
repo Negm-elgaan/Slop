@@ -62,7 +62,11 @@ class Slop
 	std::vector<std::string> splitstring(std::string line);
 	clsHashTable <std::filesystem::path , Node*> Registry_Table;	
 	clsGraph <std::string>* dep_graph;
-	std::vector <int> indices;
+	std::vector <int> indices;	
+	std::vector <std::string> directories;
+	std::vector <std::string> files;
+	std::vector <std::string> commands;
+	std::vector <std::vector<std::string>> arguments;
 
 	void GetSource();
 
