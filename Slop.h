@@ -92,6 +92,8 @@ class Slop
 		
 		int Run();
 
+ int BuildDepGraph();
+
 		void Set_Config(std::string filename);
 
 		int Upgrade();		
