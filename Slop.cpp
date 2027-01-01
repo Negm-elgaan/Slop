@@ -379,7 +379,7 @@ int Slop::Compile()
 {
 	GetSource();
 
-	if (!dep_graph)
+	/*if (!dep_graph)
 	{
 		dep_graph = new clsGraph <std::string> (ListVec.size());
 	}
@@ -413,7 +413,12 @@ int Slop::Compile()
 		}
 	}
 
-	indices = dep_graph->Kahn();
+	indices = dep_graph->Kahn();*/
+
+	if (BuildDepGraph() != 0)
+	{
+		return -1;
+	}
 
 	/*for (List& list : ListVec)*/
 	for (int& index : indices)
@@ -594,8 +599,8 @@ continue;
 				
 		if (failed.load())
 		{
-			delete dep_graph;
-			dep_graph = nullptr;
+			//delete dep_graph;
+			//dep_graph = nullptr;
 			return -1 ;
 		}
 		
@@ -611,8 +616,8 @@ continue;
 					int result = std::system(archive_command.c_str());
 					if (result != 0)
 					{
-						delete dep_graph;
-						dep_graph = nullptr;
+						//delete dep_graph;
+						//dep_graph = nullptr;
 						return -1;
 					}
 					object_changed = false;
@@ -621,8 +626,8 @@ continue;
 		}
 	
 		//#undef list
-		delete dep_graph;
-		dep_graph = nullptr;
+		//delete dep_graph;
+		//dep_graph = nullptr;
 		return 0;
 	}
 
@@ -632,6 +637,12 @@ int Slop::Link()
 	{
 		GetSource();
 	}
+	
+	if (BuildDepGraph() != 0)
+	{
+		return -1;
+	}	
+	
 	if (!checkcalled)
 	{
 		/*for (List& list : ListVec)*/
