@@ -405,8 +405,8 @@ int Slop::Compile()
 				if (!std::filesystem::exists(dep_file_path))
 				{
 					std::cout << "Error cannot find dependency file \"" << dep << "\" !\n";
-					delete dep_graph;
-					dep_graph = nullptr;
+					//delete dep_graph;
+					//dep_graph = nullptr;
 					return -1;
 				}
 			}
@@ -432,8 +432,8 @@ int Slop::Compile()
       if (r != 0)
       {
           std::cout << "compile failed!\n";
-		delete dep_graph;
-					dep_graph = nullptr;
+		//delete dep_graph;
+					//dep_graph = nullptr;
           return -1;
       }
    
@@ -638,11 +638,15 @@ int Slop::Link()
 		GetSource();
 	}
 	
-	if (BuildDepGraph() != 0)
-	{
-		return -1;
-	}	
-	
+
+	if (indices.empty())
+	{	
+		if (BuildDepGraph() != 0)
+		{
+			return -1;
+		}	
+	}
+
 	if (!checkcalled)
 	{
 		/*for (List& list : ListVec)*/
